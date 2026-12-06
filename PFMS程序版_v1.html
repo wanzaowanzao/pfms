@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PFMS 程序版 v1.0</title>
+<style>
+
+*{box-sizing:border-box}
+:root{
+  --bg:#050B08;--bg2:#09140F;--card:#0D1B13;--card-h:#12251A;
+  --green:#00FF88;--green2:#00CC66;--green-soft:#39D98A;--cyan:#00D9C0;
+  --text:#E8F5EC;--text2:#91A99A;--text3:#61776A;
+  --line:rgba(0,255,136,.14);--line2:rgba(0,255,136,.30);
+  --danger:#FF6B6B;--amber:#F5B942;
+  --mono:"JetBrains Mono","Cascadia Code","SF Mono",Consolas,"Courier New",monospace;
+  --sans:"Inter","IBM Plex Sans","Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html,body{background:var(--bg)}
+body{font-family:var(--sans);margin:0;color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* ---------- 背景：Matrix + 区块链网络 + Bitcoin ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#matrixRain{position:absolute;inset:0;opacity:.50}
+.bg-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,255,136,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.055) 1px,transparent 1px);
+  background-size:52px 52px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 65% at 50% 28%,#000 15%,transparent 78%);
+  mask-image:radial-gradient(ellipse 80% 65% at 50% 28%,#000 15%,transparent 78%);
+  opacity:.75}
+.bg-chain{position:absolute;inset:0;width:100%;height:100%;opacity:.20}
+.bg-btc{position:absolute;right:-1%;top:4%;font-family:var(--mono);font-size:min(44vw,500px);line-height:1;
+  color:rgba(0,255,136,.045);filter:blur(1.5px);user-select:none}
+.bg-vignette{position:absolute;inset:0;background:
+  radial-gradient(ellipse 80% 50% at 50% -8%,rgba(0,255,136,.055),transparent 62%),
+  radial-gradient(ellipse 130% 95% at 50% 42%,rgba(5,11,8,.22),rgba(5,11,8,.56) 68%,rgba(5,11,8,.88) 100%)}
+
+#main{position:relative;z-index:1}
+#setup{position:fixed;inset:0;z-index:60;overflow:auto;background:rgba(5,11,8,.93);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* ---------- 顶部 ---------- */
+.hd{position:relative;z-index:3;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:14px 22px;background:linear-gradient(180deg,rgba(9,20,15,.94),rgba(9,20,15,.74));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hd h1{display:flex;align-items:baseline;gap:9px;font-size:17px;margin:0;font-weight:600;letter-spacing:.01em;color:var(--text)}
+.hd h1::before{content:"\20BF";font-family:var(--mono);font-size:18px;color:var(--green);text-shadow:0 0 14px rgba(0,255,136,.6);line-height:1}
+.hd h1::after{content:"PRIVATE LEDGER";font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--text3);margin-left:4px}
+.hd .sp{flex:1}
+.hd .ctl{display:flex;align-items:center;gap:7px;min-width:0}
+.hd label{font-size:10.5px;letter-spacing:.10em;color:var(--text3);text-transform:uppercase}
+.hd select,.hd input[type=month]{padding:6px 9px;font-size:12.5px;background:rgba(5,11,8,.7);
+  border:1px solid rgba(0,255,136,.18);color:var(--text);border-radius:7px;color-scheme:dark}
+.hd select:focus,.hd input[type=month]:focus{outline:none;border-color:var(--green2);box-shadow:0 0 0 3px rgba(0,255,136,.14)}
+
+/* ---------- 导航 ---------- */
+.nav{position:sticky;top:0;z-index:8;display:flex;gap:4px;padding:6px 16px;overflow-x:auto;
+  background:rgba(9,20,15,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);scrollbar-width:none}
+.nav::-webkit-scrollbar{height:0}
+.nav button{border:1px solid transparent;border-radius:8px;background:transparent;padding:9px 16px;
+  color:var(--text2);white-space:nowrap;font-size:13.5px;transition:background .18s,color .18s,border-color .18s,box-shadow .18s}
+.nav button:hover{color:var(--text);background:rgba(0,255,136,.07);border-color:var(--line)}
+.nav button.on{color:var(--green);border-color:var(--line2);background:rgba(0,255,136,.10);
+  box-shadow:inset 0 0 20px rgba(0,255,136,.10),0 0 14px rgba(0,255,136,.10)}
+
+.wrap{padding:22px;max-width:1440px;margin:0 auto;animation:rise .5s ease both}
+
+/* ---------- 卡片 ---------- */
+.card{position:relative;background:linear-gradient(165deg,rgba(18,37,26,.88),rgba(10,22,16,.95));
+  border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 12px 34px rgba(0,0,0,.30);
+  transition:border-color .2s}
+.card:hover{border-color:rgba(0,255,136,.22)}
+.card h2{display:flex;align-items:center;gap:9px;font-size:15px;margin:0 0 14px;color:var(--text);font-weight:600}
+.card h2::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--green);box-shadow:0 0 10px rgba(0,255,136,.7);flex:none}
+.card h2 .muted{font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:14px 16px;border-radius:12px;
+  background:linear-gradient(160deg,rgba(18,37,26,.90),rgba(9,20,15,.96));
+  border:1px solid var(--line);transition:transform .18s,border-color .18s,box-shadow .18s}
+.kpi::after{content:"";position:absolute;left:0;top:0;width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,136,.55),transparent);opacity:.55}
+.kpi:hover{transform:translateY(-2px);border-color:var(--line2);box-shadow:0 10px 26px rgba(0,0,0,.38)}
+.kpi .l{font-size:11.5px;color:var(--text2);letter-spacing:.03em;flex:1 1 auto;min-width:0}
+.kpi .v{font-family:var(--mono);font-size:20px;color:var(--text);font-weight:600;margin-top:0;letter-spacing:-.01em;text-align:right;flex:0 0 auto;word-break:break-all}
+.kpi.hl{border-color:rgba(0,255,136,.45);background:linear-gradient(160deg,rgba(0,255,136,.14),rgba(9,20,15,.93))}
+.kpi.hl .v{color:var(--green);text-shadow:0 0 18px rgba(0,255,136,.35)}
+.kpi.warn{border-color:rgba(245,185,66,.30);background:linear-gradient(160deg,rgba(245,185,66,.10),rgba(9,20,15,.95))}
+.kpi.warn .v{color:var(--amber)}
+
+/* ---------- 图表 ---------- */
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.chart{background:rgba(8,17,12,.62);border:1px solid var(--line);border-radius:12px;padding:14px;
+  transition:border-color .18s,background .18s}
+.chart:hover{border-color:rgba(0,255,136,.24);background:rgba(10,22,16,.75)}
+.chart h3{font-size:12.5px;margin:0 0 10px;color:var(--text2);font-weight:500;letter-spacing:.03em}
+.chart svg{width:100%;height:auto;overflow:visible;display:block}
+
+/* ---------- 状态 / 语义色 ---------- */
+.status{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+  background:rgba(0,255,136,.08);border:1px solid var(--line2);color:var(--green-soft);
+  font-size:11.5px;letter-spacing:.05em;white-space:nowrap}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 10px currentColor;animation:pulse 2.4s ease-in-out infinite}
+.status.warn{background:rgba(255,107,107,.10);border-color:rgba(255,107,107,.38);color:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.32}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.muted{color:var(--text2);font-size:12px}
+.err{color:var(--danger)}
+.ok{color:var(--green-soft)}
+.up{color:var(--green)}
+.down{color:var(--danger)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(0,255,136,.08);
+  border:1px solid var(--line);color:var(--green-soft);font-size:11.5px}
+
+/* ---------- 表格 ---------- */
+.scroll{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:rgba(6,14,10,.55)}
+.scroll::-webkit-scrollbar{width:10px;height:10px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(0,255,136,.20);border-radius:6px}
+.scroll::-webkit-scrollbar-thumb:hover{background:rgba(0,255,136,.34)}
+.scroll::-webkit-scrollbar-track{background:transparent}
+.col-id{width:74px}
+.code{font-family:var(--mono);font-size:12.5px;color:var(--green-soft);letter-spacing:.02em;white-space:nowrap}
+.col-check{width:52px;text-align:center}
+.col-num{white-space:nowrap}
+table{border-collapse:separate;border-spacing:0;width:100%;background:transparent;font-size:13px;color:var(--text)}
+th{background:#0A1811;color:var(--green-soft);padding:9px 8px;text-align:left;position:sticky;top:0;z-index:2;
+  font-weight:500;font-size:11.5px;letter-spacing:.05em;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;color:var(--text);vertical-align:top}
+tbody tr{transition:background .15s}
+tbody tr:nth-child(even){background:rgba(0,255,136,.022)}
+tbody tr:hover{background:rgba(0,255,136,.065)}
+
+/* ---------- 表单 ---------- */
+input,select,textarea{font-family:inherit;font-size:13.5px;color:var(--text);background:#0A1811;
+  border:1px solid rgba(0,255,136,.16);border-radius:7px;padding:6px 9px;color-scheme:dark;
+  transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green2);box-shadow:0 0 0 3px rgba(0,255,136,.14)}
+select option{background:#0A1811;color:var(--text)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+td input,td select,td textarea{width:100%;min-width:0;border:1px solid transparent;background:transparent;padding:4px 6px}
+td input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;border:none;accent-color:#00CC66;cursor:pointer;vertical-align:middle}
+td select{min-width:54px}
+td input[type=date]{min-width:104px}
+td button{padding:5px 7px;font-size:12px}
+td:last-child{text-align:right}
+td input:hover,td select:hover,td textarea:hover{border-color:rgba(0,255,136,.14)}
+td input:focus,td select:focus,td textarea:focus{border-color:var(--green2);background:#0A1811;box-shadow:0 0 0 2px rgba(0,255,136,.12)}
+textarea.auto{width:100%;border:1px solid transparent;background:transparent;padding:4px 6px;resize:none;
+  overflow:hidden;line-height:1.45;min-height:26px;font-family:inherit;font-size:13px;border-radius:6px}
+
+/* ---------- 按钮 ---------- */
+button{cursor:pointer;white-space:nowrap;padding:8px 15px;border:1px solid rgba(0,255,136,.22);border-radius:8px;
+  background:rgba(0,255,136,.05);color:var(--green-soft);font-family:inherit;font-size:13px;
+  transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .1s}
+button:hover{background:rgba(0,255,136,.12);border-color:var(--line2);color:var(--green);box-shadow:0 0 16px rgba(0,255,136,.18)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+button.primary{background:linear-gradient(135deg,#00FF88,#00CC66);color:#03150D;border-color:transparent;
+  font-weight:600;box-shadow:0 4px 18px rgba(0,255,136,.26)}
+button.primary:hover{background:linear-gradient(135deg,#39FF9E,#00D96B);color:#03150D;box-shadow:0 6px 26px rgba(0,255,136,.42)}
+button.danger{color:var(--danger);border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.06)}
+button.danger:hover{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:#FF8A8A;box-shadow:0 0 16px rgba(255,107,107,.20)}
+
+/* ---------- 问卷 ---------- */
+.setupbox{position:relative;max-width:880px;margin:48px auto;padding:30px;border-radius:16px;
+  background:linear-gradient(165deg,rgba(18,37,26,.96),rgba(9,20,15,.99));
+  border:1px solid var(--line);box-shadow:0 28px 70px rgba(0,0,0,.6)}
+.setupbox h1{color:var(--text);font-size:23px;margin:0 0 6px;font-weight:600}
+.setupbox h1::before{content:"\20BF ";font-family:var(--mono);color:var(--green);text-shadow:0 0 14px rgba(0,255,136,.55)}
+.setupbox h2{color:var(--green-soft);font-size:15px;margin:0 0 10px;font-weight:500}
+.setupbox p{color:var(--text2)}
+.steps{display:flex;gap:8px;margin:18px 0 26px;flex-wrap:wrap}
+.step{padding:6px 12px;border-radius:999px;background:rgba(0,255,136,.05);border:1px solid var(--line);
+  color:var(--text3);font-size:11.5px}
+.step.on{background:rgba(0,255,136,.14);border-color:var(--line2);color:var(--green)}
+.step.done{color:var(--green-soft);border-color:rgba(0,255,136,.30)}
+.hide{display:none!important}
+.hint-scroll{display:none}
+#存错条{margin:0 0 0;padding:11px 18px;background:rgba(255,107,107,.13);border-bottom:1px solid rgba(255,107,107,.45);
+  color:#FFB3B3;font-size:13px;line-height:1.6;letter-spacing:.2px}
+.badbox{background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.40);border-radius:12px;padding:14px 16px;margin:14px 0}
+.badbox b{color:#FF8A8A}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.charts{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .wrap{padding:16px}
+  .hd{padding:12px 14px;gap:10px}
+  .hd h1{font-size:15px}
+  .hd h1::after{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  body{font-size:13px}
+  .wrap{padding:12px}
+  .hd .muted{display:none}
+  .hd label{font-size:9.5px;letter-spacing:.06em}
+  .hd .ctl{flex-direction:column;align-items:flex-start;gap:3px}
+  .hd .ctl label{order:-1}
+  .hd select,.hd input[type=month]{padding:5px 7px;font-size:12px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .kpi{padding:11px 12px}
+  .kpi .l{font-size:10.5px}
+  .kpi .v{font-size:17px}
+  .card{padding:14px;border-radius:12px}
+  .card h2{font-size:14px}
+  .nav{padding:5px 10px}
+  .nav button{padding:8px 12px;font-size:12.5px}
+  .row{gap:8px}
+  .setupbox{margin:16px 10px;padding:18px}
+  .scroll table{min-width:1040px}
+  td select{min-width:84px}
+  .hint-scroll{display:block;margin:0 0 8px}
+  .chart{overflow-x:auto;-webkit-mask-image:linear-gradient(to right,#000 94%,transparent);mask-image:linear-gradient(to right,#000 94%,transparent)}
+  .chart svg{min-width:440px}
+  .chart::after{content:"\2190 \5DE6\53F3\6ED1\52A8\67E5\770B\5B8C\6574\56FE\8868";display:block;font-size:10.5px;color:var(--text3);margin-top:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <canvas id="matrixRain"></canvas>
+  <div class="bg-grid"></div>
+  <svg class="bg-chain" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="rgba(0,217,192,.38)" stroke-width="1" fill="none">
+      <path d="M120 180 L330 120 L520 260 L760 150 L980 300 L1240 210"/>
+      <path d="M180 640 L400 720 L620 600 L880 740 L1120 640 L1330 720"/>
+      <path d="M330 120 L400 720"/><path d="M760 150 L880 740"/><path d="M980 300 L1120 640"/>
+    </g>
+    <g fill="rgba(0,255,136,.55)">
+      <circle cx="120" cy="180" r="3"/><circle cx="330" cy="120" r="4"/><circle cx="520" cy="260" r="3"/>
+      <circle cx="760" cy="150" r="4"/><circle cx="980" cy="300" r="3"/><circle cx="1240" cy="210" r="3"/>
+      <circle cx="180" cy="640" r="3"/><circle cx="400" cy="720" r="4"/><circle cx="620" cy="600" r="3"/>
+      <circle cx="880" cy="740" r="4"/><circle cx="1120" cy="640" r="3"/><circle cx="1330" cy="720" r="3"/>
+    </g>
+  </svg>
+  <div class="bg-btc">&#8383;</div>
+  <div class="bg-vignette"></div>
+</div>
+
+<div id="setup" class="hide"></div>
+
+<div id="main" class="hide">
+  <div class="hd">
+    <h1>PFMS 程序版 v1.0</h1>
+    <div class="ctl"><label for="selDisplay">展示货币</label><select id="selDisplay" aria-label="展示货币"></select></div>
+    <div class="ctl"><label for="selMonth">分析月份</label><input type="month" id="selMonth" aria-label="分析月份"></div>
+    <span class="status" id="status">正常</span>
+    <span class="sp"></span>
+    <span class="muted" style="color:#91A99A">导出 / 备份 / 清空在【数据交换】页</span>
+  </div>
+  <div class="nav" id="nav"></div>
+  <div id="存错条" class="hide" role="alert" aria-live="assertive"></div>
+  <div class="wrap" id="content"></div>
+</div>
+
+<input type="file" id="fileInput" accept=".json" class="hide">
+
+<script>
+/* ==========================================================================
+   PFMS 程序版 v1.0 — 单文件离线个人财务程序
+   数据全部保存在浏览器 localStorage，不上传任何地方。
+   命名规则：一个概念只有一个中文名字，不使用缩写。
+   ========================================================================== */
+
+const 存储键 = 'PFMS程序版数据_v1';
+const 账户类型选项 = ['活期账户','储蓄账户','现金','电子钱包','支付平台','投资账户','信用卡'];
+const 币种选项 = ['GBP','CNY','USD','EUR','HKD','JPY','KRW'];
+const 币种名称 = {GBP:'英镑',CNY:'人民币',USD:'美元',EUR:'欧元',HKD:'港元',JPY:'日元',KRW:'韩元'};
+const 预算分类 = ['住宿','餐饮','交通','购物','教育','娱乐','订阅','医疗','旅行','其他支出'];
+const 投资类型选项 = ['基金','股票','债券','存款','加密货币','其他'];
+function 投资类型名(x){return x.类型==='其他'&&x.自定义类型?x.自定义类型:(x.类型||'其他');}
+
+let 数据 = null;
+let 当前页 = '仪表盘';
+let 投资子页 = '当前持有';
+
+/* ---------- 工具 ---------- */
+function 空数据(){return {版本:1,设置:{基础货币:'GBP',展示货币:'GBP'},账户:[],月度余额:[],汇率:[],预算:[],投资:[],长期账单:[]};}
+const 上一版键 = 存储键 + '__上一版';
+const 快照键们 = [存储键 + '__快照1', 存储键 + '__快照2', 存储键 + '__快照3'];
+const 元键 = 存储键 + '__元信息';
+const 损坏前缀 = 存储键 + '__损坏_';
+const 快照间隔 = 10 * 60 * 1000;
+let 存错 = null;
+let 损坏原文 = null;
+
+function 读元(){try{const v=localStorage.getItem(元键);const o=v?JSON.parse(v):{};return (o&&typeof o==='object')?o:{};}catch(e){return {};}}
+function 写元(m){try{localStorage.setItem(元键,JSON.stringify(m));}catch(e){}}
+function 记元(k,v){const m=读元();m[k]=v;写元(m);}
+function 时间文本(t){if(!t)return '—';try{return new Date(t).toLocaleString('zh-CN',{hour12:false});}catch(e){return '—';}}
+function 数据摘要(d){
+  try{
+    const 账=(d.账户||[]).length, 余=(d.月度余额||[]).length;
+    const 月=[...new Set((d.月度余额||[]).map(x=>x.月份))].filter(Boolean).sort();
+    return `账户 ${账} 个 · 余额 ${余} 行` + (月.length ? ` · ${月[0]}~${月[月.length-1]}` : '');
+  }catch(e){return '无法解析';}
+}
+
+function 刷存错条(){
+  const d=document.getElementById('存错条');
+  if(!d)return;
+  if(!存错){d.textContent='';d.classList.add('hide');return;}
+  d.classList.remove('hide');
+  d.textContent='⚠ '+存错;
+}
+
+function 保存(){
+  try{
+    const 旧=localStorage.getItem(存储键);
+    const m=读元(), now=Date.now();
+    if(旧){
+      m.上一版时间=m.上次保存||null;
+      try{localStorage.setItem(上一版键,旧);}catch(e){}
+      if(!m.上次快照 || now-m.上次快照>快照间隔){
+        try{
+          const 一=localStorage.getItem(快照键们[0]), 二=localStorage.getItem(快照键们[1]);
+          if(二)localStorage.setItem(快照键们[2],二);
+          if(一)localStorage.setItem(快照键们[1],一);
+          localStorage.setItem(快照键们[0],旧);
+          m.快照时间=[now].concat(m.快照时间||[]).slice(0,3);
+          m.上次快照=now;
+        }catch(e){}
+      }
+    }
+    localStorage.setItem(存储键,JSON.stringify(数据));
+    m.上次保存=now;写元(m);
+    if(存错){存错=null;刷存错条();}
+  }catch(e){
+    存错 = (e && e.name==='QuotaExceededError')
+      ? '浏览器存储空间已满，本次改动没有保存成功。请先在【数据交换】导出 JSON 备份，再清理数据后重试。'
+      : ('保存失败（' + ((e&&e.name)||'未知错误') + '），本次改动可能没写入。请立即导出 JSON 备份。');
+    刷存错条();
+  }
+}
+
+function 读取(){
+  let 原文=null;
+  try{ 原文=localStorage.getItem(存储键); }
+  catch(e){ return {状态:'不可读'}; }
+  if(!原文) return {状态:'空'};
+  try{
+    const d=JSON.parse(原文);
+    if(!d || typeof d!=='object' || !d.设置) throw new Error('结构异常');
+    if(!Array.isArray(d.账户)) throw new Error('缺少账户');
+    return {状态:'正常', 数据:d};
+  }catch(e){
+    return {状态:'损坏', 原文:原文, 原因:(e&&e.message)||'解析失败'};
+  }
+}
+
+function 直接写入(d){
+  try{
+    localStorage.setItem(存储键,JSON.stringify(d));
+    const m=读元();m.上次保存=Date.now();写元(m);
+    location.reload();
+  }catch(e){
+    alert('写入失败：'+((e&&e.message)||e));
+  }
+}
+
+function 轮转快照(){
+  const 旧=localStorage.getItem(存储键);
+  if(!旧)return false;
+  try{
+    const 一=localStorage.getItem(快照键们[0]), 二=localStorage.getItem(快照键们[1]);
+    if(二)localStorage.setItem(快照键们[2],二);
+    if(一)localStorage.setItem(快照键们[1],一);
+    localStorage.setItem(快照键们[0],旧);
+    const m=读元(), now=Date.now();
+    m.快照时间=[now].concat(m.快照时间||[]).slice(0,3);
+    m.上次快照=now;写元(m);
+    return true;
+  }catch(e){ return false; }
+}
+
+function 立即快照(){
+  if(!轮转快照()){alert('当前没有可保存的数据，快照未生成。');return;}
+  alert('已生成一个本机快照。');
+  渲染页面();
+}
+
+function 快照清单(){
+  const m=读元(), 出=[];
+  const 上=localStorage.getItem(上一版键);
+  if(上) 出.push({键:上一版键, 名:'上一版', 时间:m.上一版时间, 原文:上});
+  (快照键们||[]).forEach((k,i)=>{
+    const v=localStorage.getItem(k);
+    if(v) 出.push({键:k, 名:'快照 '+(i+1), 时间:(m.快照时间||[])[i], 原文:v});
+  });
+  return 出.map(x=>{
+    let 摘要='无法解析', 有效=false;
+    try{ const d=JSON.parse(x.原文); 摘要=数据摘要(d); 有效=!!(d&&d.设置); }catch(e){}
+    return Object.assign({}, x, {摘要:摘要, 有效:有效});
+  });
+}
+
+function 恢复快照(键){
+  let 原文=null;
+  try{ 原文=localStorage.getItem(键); }catch(e){}
+  if(!原文){alert('这个快照已经不存在了。');return;}
+  let d=null;
+  try{ d=JSON.parse(原文); }catch(e){}
+  if(!d || !d.设置 || !Array.isArray(d.账户)){alert('这个快照已损坏，无法恢复。请换一个，或导出损坏原文后交给我分析。');return;}
+  if(!confirm('将用这个快照覆盖当前数据：\n\n' + 数据摘要(d) + '\n\n当前数据会先存成「上一版」快照，仍可再撤回。确定恢复吗？'))return;
+  try{
+    const 当前=localStorage.getItem(存储键);
+    let 可留=false;
+    try{ const t=JSON.parse(当前); 可留=!!(t&&t.设置); }catch(e){}
+    if(当前 && 可留){ localStorage.setItem(上一版键,当前); const m=读元();m.上一版时间=m.上次保存||null;写元(m); }
+  }catch(e){}
+  直接写入(d);
+}
+
+function 友好原因(t){
+  const 文=String(t||'');
+  if(/JSON|Unexpected|Expected|position|token/i.test(文))return '上次保存被中断，内容不完整';
+  if(/结构|账户/.test(文))return 文;
+  return 文||'格式异常';
+}
+function 渲染损坏页(原文, 原因){
+  const el=document.getElementById('setup');
+  el.classList.remove('hide');
+  document.getElementById('main').classList.add('hide');
+  let 副本键=null;
+  try{
+    const 已有=Object.keys(localStorage).filter(k=>k.indexOf(损坏前缀)===0).sort();
+    副本键=已有.length?已有[已有.length-1]:null;
+    if(!副本键){
+      副本键=损坏前缀+new Date().toISOString().replace(/[:.]/g,'-');
+      localStorage.setItem(副本键,原文);
+    }
+  }catch(e){}
+
+  const 候选=快照清单().filter(x=>x.有效);
+  el.innerHTML=`<div class="setupbox">
+    <h1>数据读取失败</h1>
+    <p class="muted">程序读到了本机的数据，但无法解析（${esc(友好原因(原因))}）。<b>原始内容没有被删除</b>，程序也不会自动覆盖它。</p>
+    <div class="badbox">
+      <b>先把原始数据导出来再做别的。</b><br>
+      点下面的按钮下载一份 .txt 原文${副本键?'（本机也另存了一份）':''}，之后无论怎么操作都能找回。
+      <div class="row" style="margin-top:10px"><button onclick="导出损坏原文()">下载损坏原文 .txt</button></div>
+    </div>
+    <h2>用本机快照恢复</h2>
+    ${候选.length?`<div class="scroll"><table><thead><tr><th>来源</th><th>时间</th><th>内容</th><th>操作</th></tr></thead><tbody>
+      ${候选.map(x=>`<tr><td>${esc(x.名)}</td><td class="muted">${esc(时间文本(x.时间))}</td><td>${esc(x.摘要)}</td><td><button onclick="恢复快照('${x.键}')">用这份恢复</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<p class="muted">本机还没有可用的快照。可以下载损坏原文，或直接重新开始。</p>'}
+    <h2 style="margin-top:22px">或者重新开始</h2>
+    <p class="muted">重新开始会清空本机数据并回到问卷。只有在上面两条路都走不通时才这样做。</p>
+    <div class="row"><button class="danger" onclick="损坏后重来()">清空并重新开始</button></div>
+  </div>`;
+  损坏原文 = 原文;
+}
+
+function 导出损坏原文(){
+  if(!损坏原文){alert('没有可导出的内容。');return;}
+  下载(损坏原文,'PFMS损坏数据_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.txt','text/plain');
+}
+
+function 损坏后重来(){
+  if(!confirm('确定清空本机所有数据并重新开始问卷？损坏的原文仍然可以通过上面的按钮下载。'))return;
+  Object.keys(localStorage).filter(k=>k.indexOf(存储键)===0).forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+function 新id(){return 'x'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36);}
+function 编号格式(n){return 'A'+String(n).padStart(3,'0');}
+function 下一个账户编号(){
+  let m=0;
+  数据.账户.forEach(a=>{const t=/^A(\d+)$/.exec(a.编号||'');if(t)m=Math.max(m,parseInt(t[1],10));});
+  return 编号格式(m+1);
+}
+function 整理账户编号(){
+  let 需整理=false;
+  数据.账户.forEach((a,i)=>{if(a.编号!==编号格式(i+1))需整理=true;});
+  if(!需整理)return 0;
+  const 映射={};
+  数据.账户.forEach((a,i)=>{const nid=编号格式(i+1);if(a.编号)映射[a.编号]=nid;a.编号=nid;});
+  数据.月度余额.forEach(x=>{if(映射[x.账户编号])x.账户编号=映射[x.账户编号];});
+  保存();return 数据.账户.length;
+}
+function 月份序列(n,基准){const out=[];const d=基准?new Date(基准+'-01'):new Date();for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'));}return out;}
+function 全部月份(){
+  const 集=new Set(月份序列(24));
+  [数据.月度余额,数据.汇率,数据.预算,数据.投资].forEach(arr=>arr.forEach(x=>{
+    const m=x.月份||(x.估值日期?x.估值日期.slice(0,7):null);
+    if(m)集.add(m);
+  }));
+  return [...集].sort().reverse();
+}
+function 上个月(月,k){const d=new Date(月+'-01');d.setMonth(d.getMonth()-k);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function 格式金额(v){if(v===null||v===undefined||v==='')return '—';if(typeof v!=='string')return Number(v).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:2});return v;}
+function 取数(v){const n=parseFloat(String(v).replace(/[,，]/g,''));return isNaN(n)?0:n;}
+function 自动增高(el){if(!el)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ---------- 计算 ---------- */
+function 最新汇率(币种,目标){
+  if(币种===目标)return 1;
+  let 最优=null;
+  数据.汇率.forEach(x=>{
+    if(x.基础币种!==币种||x.目标币种!==目标)return;
+    const v=取数(x.汇率);
+    if(!(v>0))return;
+    const 月=String(x.月份||'');
+    if(最优===null || 月>最优.月)最优={月:月,值:v};
+  });
+  return 最优?最优.值:null;
+}
+function 找汇率(月份,币种,目标){
+  return 最新汇率(币种,目标);
+}
+function 折算到基础(月份,币种,金额){
+  const r=找汇率(月份,币种,数据.设置.基础货币);
+  return r===null?null:取数(金额)*r;
+}
+/* 汇率快照：每条余额记录保存录入/修改当时的汇率，历史不再随汇率表变动 */
+function 币种快照(月,币种){
+  const 快={记账汇率:找汇率(月,币种,数据.设置.基础货币),展示汇率快照:{}};
+  const 基=数据.设置.基础货币;
+  快.展示汇率快照[基]=1;
+  ['GBP','CNY','USD','EUR'].forEach(c=>{
+    if(c===基)return;
+    const r=找汇率(月,基,c);
+    if(r!==null)快.展示汇率快照[c]=r;
+  });
+  return 快;
+}
+function 余额记账汇率(记录,月份,币种){
+  return 找汇率(月份,币种,数据.设置.基础货币);
+}
+function 记录展示汇率(记录,月份,目标){
+  if(目标===数据.设置.基础货币)return 1;
+  return 找汇率(月份,数据.设置.基础货币,目标);
+}
+function 余额折算到基础(记录,月份,币种){
+  const r=余额记账汇率(记录,月份,币种);
+  return r===null?null:取数(记录.原币余额)*r;
+}
+function 补全快照(){
+  let 补=0;
+  (数据.月度余额||[]).forEach(x=>{
+    if(x.记账汇率!==undefined&&x.记账汇率!==null&&x.记账汇率!=='')return;
+    const 快=币种快照(x.月份,行币种(x));
+    快.记账汇率=余额记账汇率(x,x.月份,行币种(x));
+    x.记账汇率=快.记账汇率;x.展示汇率快照=快.展示汇率快照;补++;
+  });
+  if(补)保存();
+  return 补;
+}
+function 展示汇率(月份){
+  return 找汇率(月份,数据.设置.基础货币,数据.设置.展示货币);
+}
+function 当月折算余额(月份,展示货币){
+  const 目标=展示货币||数据.设置.展示货币;
+  let 合计=0,有缺失=false;
+  数据.月度余额.filter(x=>x.月份===月份).forEach(x=>{
+    const base=余额折算到基础(x,月份,行币种(x));
+    if(base===null){有缺失=true;return;}
+    const dr=记录展示汇率(x,月份,目标);
+    if(dr===null){有缺失=true;return;}
+    合计+=base*dr;
+  });
+  return {金额:合计,有缺失};
+}
+function 账单每期(b){
+  const 总=取数(b.总金额);
+  const 期=b.类型==='购物车'?1:Math.max(1,Math.round(取数(b.期数)||1));
+  return 总/期;
+}
+function 账单剩余(b){
+  const 总=取数(b.总金额);
+  if(b.类型==='购物车')return 总;
+  const 期=Math.max(1,Math.round(取数(b.期数)||1));
+  const 已=Math.min(期,Math.max(0,Math.round(取数(b.已还期数)||0)));
+  return 总/期*(期-已);
+}
+function 账单扣减(月份,目标){
+  const 目标币=目标||数据.设置.展示货币;
+  let 合计=0,缺失=false;
+  (数据.长期账单||[]).forEach(b=>{
+    if(b.计入扣除===false)return;
+    const 起=(b.开始日期||'').slice(0,7);
+    if(起&&起>月份)return;
+    const r=找汇率(月份,b.币种||数据.设置.基础货币,目标币);
+    if(r===null){缺失=true;return;}
+    合计+=账单剩余(b)*r;
+  });
+  return {金额:合计,缺失:缺失};
+}
+function 账单统计(){
+  const 月=document.getElementById('selMonth')?document.getElementById('selMonth').value:月份序列(1)[0];
+  const 目标=数据.设置.展示货币;
+  let 勾选=0,分期=0,购物=0,已付=0,缺失=false;
+  (数据.长期账单||[]).forEach(b=>{
+    const r=找汇率(月,b.币种||数据.设置.基础货币,目标);
+    if(r===null){缺失=true;return;}
+    const 剩=账单剩余(b),总=取数(b.总金额);
+    if(b.计入扣除!==false)勾选+=剩*r;
+    if(b.类型==='购物车')购物+=总*r; else 分期+=剩*r;
+    已付+=(总-剩)*r;
+  });
+  return {勾选合计:勾选,分期合计:分期,购物车合计:购物,已付合计:已付,缺失:缺失};
+}
+function 投资折算(投资项){
+  const 月=投资项.估值日期?投资项.估值日期.slice(0,7):月份序列(1)[0];
+  const r=找汇率(月,投资项.币种,数据.设置.基础货币);
+  return r===null?null:取数(投资项.当前市值)*r;
+}
+function 计算指标(){
+  const 月=document.getElementById('selMonth')?document.getElementById('selMonth').value:月份序列(1)[0];
+  const 展示=展示汇率(月);
+  const 余=当月折算余额(月);
+  const 上=当月折算余额(上个月(月,1));
+  let 投资值=0,投资缺失=false;
+  数据.投资.filter(x=>x.状态!=='已清仓').forEach(x=>{const v=投资折算(x);if(v===null)投资缺失=true;else 投资值+=v;});
+  let 卡债=0,卡债缺失=false;
+  数据.账户.filter(a=>a.类型==='信用卡'&&a.状态!=='已关闭').forEach(a=>{
+    let 净=0,有缺失=false;
+    数据.月度余额.filter(x=>x.月份===月&&x.账户编号===a.编号).forEach(x=>{
+      const base=余额折算到基础(x,月,行币种(x));
+      const dr=记录展示汇率(x,月,数据.设置.展示货币);
+      if(base===null||dr===null)有缺失=true;else 净+=base*dr;
+    });
+    if(有缺失){卡债缺失=true;return;}
+    if(净<0)卡债+=(-净);
+  });
+  const 预算总=数据.预算.filter(x=>x.月份===月).reduce((s,x)=>s+取数(x.预算金额),0);
+  const 预算实=数据.预算.filter(x=>x.月份===月).reduce((s,x)=>s+取数(x.实际支出),0);
+  const 换=v=>展示===null?null:v*展示;
+  const 扣=账单扣减(月),扣上=账单扣减(上个月(月,1));
+  return {月份:月,展示汇率:展示,账户数:数据.账户.length,正常账户数:数据.账户.filter(x=>x.状态!=='已关闭').length,
+    总资产:余.金额-扣.金额,上月总资产:上.金额-扣上.金额,月度变化:(余.金额-扣.金额)-(上.金额-扣上.金额),
+    投资市值:换(投资值),信用卡欠款:卡债,卡债缺失:卡债缺失,长期账单扣减:扣.金额,预算总额:预算总,预算实际:预算实,
+    有缺失:余.有缺失||投资缺失||展示===null||卡债缺失||扣.缺失||扣上.缺失};
+}
+
+/* ---------- 首次问卷 ---------- */
+let 问卷步=0;
+let 问卷数据=空数据();
+function 渲染问卷(){
+  const el=document.getElementById('setup');
+  el.classList.remove('hide');
+  const 步名=['基本设置','添加账户','填写汇率','本月预算','投资信息','完成'];
+  let body='';
+  if(问卷步===0){
+    body=`<h2>第 1 步 · 基本设置</h2><p class="muted">基础货币是所有折算的中间货币，一般不用改。</p>
+      <div class="row"><label>基础货币</label><select id="q基础">${币种选项.map(c=>`<option ${c==='GBP'?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></div>
+      <div class="row"><label>展示货币</label><select id="q展示">${币种选项.map(c=>`<option value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></div>`;
+  } else if(问卷步===1){
+    body=`<h2>第 2 步 · 添加账户</h2><p class="muted">至少填一个账户。填完一个点“再加一个”。</p>
+      <div id="q账户列表"></div><button onclick="问卷加账户()">＋ 再加一个账户</button>`;
+  } else if(问卷步===2){
+    body=`<h2>第 3 步 · 填写汇率</h2><p class="muted">格式：1 单位基础币种 = X 单位目标币种。缺汇率的地方会显示提示，不会瞎算。</p>
+      <div id="q汇率列表"></div>`;
+  } else if(问卷步===3){
+    body=`<h2>第 4 步 · 本月预算（可跳过）</h2><p class="muted">只规划额度即可，实际支出以后每月填一次。</p>
+      <div id="q预算列表"></div>`;
+  } else if(问卷步===4){
+    body=`<h2>第 5 步 · 投资（可跳过）</h2><p class="muted">有投资就填，没有直接下一步。</p>
+      <div id="q投资列表"></div><button onclick="问卷加投资()">＋ 再加一项投资</button>`;
+  } else {
+    body=`<h2>全部完成</h2><p>系统已按你的填写搭好。接下来每月只需在【月度余额】里填各账户余额。</p>
+      <div class="card"><b>摘要</b><br>账户 ${问卷数据.账户.length} 个 · 汇率 ${问卷数据.汇率.length} 条 · 预算 ${问卷数据.预算.filter(x=>取数(x.预算金额)>0).length} 项 · 投资 ${问卷数据.投资.length} 项</div>`;
+  }
+  const 按钮=问卷步===0?'':`<button onclick="问卷上一步()">上一步</button>`;
+  const 下一步=问卷步===5?'<button class="primary" onclick="问卷完成()">进入系统</button>':`<button class="primary" onclick="问卷下一步()">下一步 →</button>`;
+  el.innerHTML=`<div class="setupbox"><h1>欢迎使用 PFMS</h1><p class="muted">第一次启动，先花两分钟填一份调查问卷。</p>
+    <div class="steps">${步名.map((n,i)=>`<span class="step ${i===问卷步?'on':(i<问卷步?'done':'')}">${i+1}. ${n}</span>`).join('')}</div>
+    ${body}<div class="row" style="margin-top:24px">${按钮}<span style="flex:1"></span>${下一步}</div></div>`;
+  if(问卷步===1&&!问卷数据.账户.length)问卷加账户();
+  if(问卷步===2)渲染问卷汇率();
+  if(问卷步===3)渲染问卷预算();
+  if(问卷步===4&&!问卷数据.投资.length)问卷加投资();
+}
+function 收集问卷(){
+  if(问卷步===0){const a=document.getElementById('q基础'),b=document.getElementById('q展示');if(a)问卷数据.设置.基础货币=a.value;if(b)问卷数据.设置.展示货币=b.value;}
+  if(问卷步===1){问卷数据.账户=[...document.querySelectorAll('#q账户列表 .账户行')].map((r,idx)=>({编号:编号格式(idx+1),名称:r.querySelector('[k=名称]').value.trim()||'未命名账户',类型:r.querySelector('[k=类型]').value,币种:r.querySelector('[k=币种]').value,卡号:(r.querySelector('[k=卡号]')||{value:''}).value.trim(),开户机构:(r.querySelector('[k=开户机构]')||{value:''}).value.trim(),国家地区:(r.querySelector('[k=国家地区]')||{value:''}).value.trim(),状态:'正常',备注:(r.querySelector('[k=备注]')||{value:''}).value.trim()})).filter(x=>x.名称);}
+  if(问卷步===2){问卷数据.汇率=[...document.querySelectorAll('#q汇率列表 .汇率行')].map(r=>({月份:r.querySelector('[k=月份]').value,基础币种:r.querySelector('[k=基础]').value,目标币种:r.querySelector('[k=目标]').value,汇率:r.querySelector('[k=汇率]').value})).filter(x=>取数(x.汇率)>0);}
+  if(问卷步===3){问卷数据.预算=[...document.querySelectorAll('#q预算列表 .预算行')].map(r=>({月份:r.querySelector('[k=月份]').value,分类:r.querySelector('[k=分类]').value,预算金额:r.querySelector('[k=预算]').value,实际支出:'0'})).filter(x=>取数(x.预算金额)>0);}
+  if(问卷步===4){问卷数据.投资=[...document.querySelectorAll('#q投资列表 .投资行')].map(r=>({编号:r.querySelector('[k=编号]').value.trim()||新id(),名称:r.querySelector('[k=名称]').value.trim()||'未命名投资',类型:r.querySelector('[k=类型]').value,自定义类型:(r.querySelector('[k=自定义类型]')||{value:''}).value.trim(),建仓日期:r.querySelector('[k=日期]').value,币种:r.querySelector('[k=币种]').value,投入成本:r.querySelector('[k=成本]').value,当前市值:r.querySelector('[k=市值]').value,估值日期:r.querySelector('[k=日期]').value,已实现收益:'0',状态:'持有'})).filter(x=>取数(x.投入成本)>0||取数(x.当前市值)>0);}
+}
+function 问卷加账户(){
+  const box=document.getElementById('q账户列表');
+  const d=document.createElement('div');d.className='账户行 row';
+  d.innerHTML=`<input k="名称" placeholder="账户名称，如 UK Bank" style="width:170px">
+    <select k="类型">${账户类型选项.map(x=>`<option>${x}</option>`).join('')}</select>
+    <select k="币种">${币种选项.map(x=>`<option value="${x}">${x} ${币种名称[x]||''}</option>`).join('')}</select>
+    <input k="卡号" placeholder="卡号(选填)" style="width:130px">
+    <input k="开户机构" placeholder="开户机构(选填)" style="width:130px">
+    <input k="国家地区" placeholder="国家地区(选填)" style="width:120px">
+    
+    <textarea k="备注" class="auto" rows="1" oninput="自动增高(this)" placeholder="备注(选填)" style="width:110px"></textarea>
+    <button class="danger" onclick="this.parentNode.remove()">删除</button>`;
+  box.appendChild(d);
+}
+function 渲染问卷汇率(){
+  const 月=月份序列(1)[0],基础=问卷数据.设置.基础货币,展示=问卷数据.设置.展示货币;
+  const 需=[];
+  问卷数据.账户.forEach(a=>{if(a.币种&&a.币种!==基础&&!需.some(x=>x.基础===a.币种&&x.目标===基础))需.push({基础:a.币种,目标:基础});});
+  if(展示!==基础&&!需.some(x=>x.基础===基础&&x.目标===展示))需.push({基础:基础,目标:展示});
+  const box=document.getElementById('q汇率列表');
+  if(!需.length){box.innerHTML='<p class="muted">没有外币账户且展示货币与基础货币一致，无需填汇率。</p>';return;}
+  box.innerHTML=需.map(x=>`<div class="汇率行 row">
+    <input k="月份" value="${月}" style="width:120px" readonly><input k="基础" value="${x.基础}" type="hidden">
+    <span>${x.基础} →</span><input k="目标" value="${x.目标}" readonly style="width:60px">
+    <span>1 ${x.基础} =</span><input k="汇率" placeholder="例如 0.105" style="width:140px">
+    <span>${x.目标}</span></div>`).join('');
+}
+function 渲染问卷预算(){
+  const 月=月份序列(1)[0];
+  document.getElementById('q预算列表').innerHTML=预算分类.slice(0,6).map(c=>`<div class="预算行 row">
+    <input k="月份" value="${月}" readonly style="width:120px"><span style="width:70px">${c}</span>
+    <input k="分类" value="${c}" type="hidden"><input k="预算" placeholder="预算金额(可留空)" style="width:160px"></div>`).join('');
+}
+function 问卷加投资(){
+  const box=document.getElementById('q投资列表');
+  const d=document.createElement('div');d.className='投资行 row';
+  d.innerHTML=`<input k="名称" placeholder="名称" style="width:140px">
+    <select k="类型" onchange="问卷类型变化(this)">${投资类型选项.map(x=>`<option>${x}</option>`).join('')}</select>
+    <input k="自定义类型" placeholder="自定义类型" style="width:110px;display:none">
+    <select k="币种">${币种选项.map(x=>`<option value="${x}">${x} ${币种名称[x]||''}</option>`).join('')}</select>
+    <input k="成本" placeholder="投入成本" style="width:110px"><input k="市值" placeholder="当前市值" style="width:110px">
+    <input k="日期" type="date" value="${new Date().toISOString().slice(0,10)}">
+    <input k="编号" type="hidden" value="${新id()}"><button class="danger" onclick="this.parentNode.remove()">删除</button>`;
+  box.appendChild(d);
+}
+function 问卷类型变化(sel){const row=sel.parentNode;const inp=row.querySelector('[k=自定义类型]');if(inp)inp.style.display=sel.value==='其他'?'':'none';}
+function 问卷下一步(){收集问卷();问卷步++;渲染问卷();}
+function 问卷上一步(){收集问卷();问卷步--;渲染问卷();}
+function 问卷完成(){
+  收集问卷();
+  数据=问卷数据;数据.月度余额=[];
+  保存();
+  document.getElementById('setup').classList.add('hide');
+  document.getElementById('main').classList.remove('hide');
+  初始化主界面();
+}
+
+/* ---------- 主界面 ---------- */
+function 初始化主界面(){
+  const 页=['仪表盘','账户','月度余额','汇率','预算','投资','长期账单','数据交换'];
+  document.getElementById('nav').innerHTML=页.map(p=>`<button class="${p===当前页?'on':''}" onclick="切页('${p}')">${p}</button>`).join('');
+  document.getElementById('selDisplay').innerHTML=币种选项.map(c=>`<option ${c===数据.设置.展示货币?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('');
+  document.getElementById('selMonth').value=月份序列(1)[0];
+  document.getElementById('selDisplay').onchange=e=>{数据.设置.展示货币=e.target.value;保存();渲染页面();};
+  document.getElementById('selMonth').onchange=()=>渲染页面();
+  document.getElementById('fileInput').onchange=导入JSON;
+  渲染页面();
+}
+function 切页(p){卡号展开={};当前页=p;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.textContent===p));渲染页面();}
+function 渲染页面(){
+  const m=计算指标();
+  const st=document.getElementById('status');
+  st.textContent=m.有缺失?'存在缺少数据':'正常';
+  st.className='status'+(m.有缺失?' warn':'');
+  const c=document.getElementById('content');
+  if(当前页==='仪表盘')c.innerHTML=视图仪表盘(m);
+  else if(当前页==='账户')c.innerHTML=视图账户();
+  else if(当前页==='月度余额')c.innerHTML=视图月度余额();
+  else if(当前页==='汇率')c.innerHTML=视图汇率();
+  else if(当前页==='预算')c.innerHTML=视图预算();
+  else if(当前页==='投资')c.innerHTML=视图投资();
+  else if(当前页==='长期账单')c.innerHTML=视图长期账单();
+  else c.innerHTML=视图数据交换();
+  if(当前页==='仪表盘')画图表();
+  if(当前页==='汇率')画汇率图();
+  if(当前页==='投资'){if(投资子页==='历史记录')画投资历史图();else 画当前投资图();}
+  document.querySelectorAll('textarea.auto').forEach(自动增高);
+}
+
+/* ---------- 视图：仪表盘 ---------- */
+function 视图仪表盘(m){
+  const cur=数据.设置.展示货币;
+  const k=(l,v,hl,money)=>`<div class="kpi ${hl?'hl':''}"><div class="l">${l}</div><div class="v">${格式金额(v)}${money&&v!==null?' '+cur:''}</div></div>`;
+  let s=`<div class="kpis">${k('账户总数',m.账户数,false,false)}${k('正常账户数',m.正常账户数,false,false)}${k('当月总资产',m.总资产,true,true)}${k('上月总资产',m.上月总资产,false,true)}<div class="kpi"><div class="l">月度变化</div><div class="v ${m.月度变化===null?'':(m.月度变化>=0?'up':'down')}">${格式金额(m.月度变化)} ${cur}</div></div>${k('投资市值',m.投资市值,false,true)}<div class="kpi warn"><div class="l">信用卡欠款</div><div class="v">${格式金额(m.信用卡欠款)} ${数据.设置.展示货币}</div></div><div class="kpi warn"><div class="l">长期账单扣减</div><div class="v">${格式金额(m.长期账单扣减)} ${数据.设置.展示货币}</div></div>${k('预算总额',m.预算总额,false,true)}${k('预算实际',m.预算实际,false,true)}</div>`;
+  s+=`<div class="charts">
+    <div class="chart"><h3>财富趋势（近 12 个月 · ${cur}）</h3><svg id="图趋势"></svg></div>
+    <div class="chart"><h3>账户类型数量</h3><svg id="图类型"></svg></div>
+    <div class="chart"><h3>各账户当月余额（${cur}）</h3><svg id="图账户"></svg></div>
+    <div class="chart"><h3>资金类型占比（按当月余额 · ${cur}）</h3><svg id="图占比"></svg></div>
+  </div>`;
+  s+=`<div class="card"><h2>使用提示</h2><div class="muted">每月在【月度余额】填各账户余额即可。切换上方展示货币和月份，所有数字与图表自动重算。信用卡账户余额填负数，会自动从总资产中扣除；信用卡欠款单独显示，不会重复扣减。在【长期账单】中勾选的项目，其剩余金额也会从总资产中扣除。</div>
+  <div class="muted" style="margin-top:8px;padding:8px 10px;background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.14);border-radius:8px">折算口径：<b>最新汇率（实时重估）</b>。在【汇率管理】更新汇率后，所有余额、历史趋势与仪表盘会立即按新汇率重算，历史月份同样随之变化。</div></div>`;
+  return s;
+}
+
+/* ---------- SVG 图表（无外部依赖） ---------- */
+const 色=['#00FF88','#00D9C0','#39D98A','#F0A500','#FF6B6B','#A78BFA'];
+function svg尺寸(id,w,h){const e=document.getElementById(id);if(!e)return null;e.setAttribute('viewBox',`0 0 ${w} ${h}`);e.innerHTML='';return e;}
+function 画趋势(){
+  const e=svg尺寸('图趋势',520,220);if(!e)return;
+  const 月=月份序列(12);
+  const 值=月.map(m=>数据.月度余额.some(x=>x.月份===m)?(当月折算余额(m).金额-账单扣减(m).金额):null);
+  const 有效=值.filter(v=>v!==null);
+  if(!有效.length){e.innerHTML='<text x="20" y="44" font-size="13" fill="#61776A">尚无余额记录</text>';return;}
+  const max=Math.max(...有效,1),min=Math.min(...有效,0),range=max-min||1;
+  const x0=45,y0=180,W=440,H=140;
+  const pts=值.map((v,i)=>v===null?null:[x0+i*(W/11),y0-(v-min)/range*H]);
+  const segs=[];let cur=[];
+  pts.forEach(p=>{if(p){cur.push(p);}else{if(cur.length)segs.push(cur);cur=[];}});
+  if(cur.length)segs.push(cur);
+  const 线=segs.filter(g=>g.length>1).map(g=>`<polyline points="${g.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#00FF88" stroke-width="2" stroke-linejoin="round"/>`).join('');
+  const 点=pts.filter(Boolean).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#00D9C0"/>`).join('');
+  e.innerHTML=`<line x1="${x0}" y1="${y0}" x2="${x0+W}" y2="${y0}" stroke="rgba(0,255,136,0.16)"/>
+    <line x1="${x0}" y1="${y0-H}" x2="${x0}" y2="${y0}" stroke="rgba(0,255,136,0.16)"/>
+    <text x="5" y="20" font-size="12" fill="#61776A">${Math.round(max)}</text>
+    <text x="5" y="${y0}" font-size="12" fill="#61776A">${Math.round(min)}</text>
+    ${线}${点}
+    ${月.map((m,i)=>i%2===0?`<text x="${x0+i*(W/11)-14}" y="${y0+16}" font-size="12" fill="#91A99A">${m.slice(2)}</text>`:'').join('')}`;
+}
+function 画类型(){
+  const e=svg尺寸('图类型',520,220);if(!e)return;
+  const 数=账户类型选项.map(t=>数据.账户.filter(a=>a.类型===t&&a.状态!=='已关闭').length);
+  const max=Math.max(...数,1),W=440,x0=60;
+  e.innerHTML=账户类型选项.map((t,i)=>{const w=数[i]/max*W,y=14+i*32;return `<text x="5" y="${y+13}" font-size="12" fill="#E8F5EC">${t}</text><rect x="${x0}" y="${y}" width="${w}" height="20" rx="3" fill="${色[i%色.length]}"/><text x="${x0+w+6}" y="${y+14}" font-size="12" fill="#E8F5EC">${数[i]}</text>`;}).join('');
+}
+function 画账户(){
+  const e=svg尺寸('图账户',520,220);if(!e)return;
+  const 月=document.getElementById('selMonth').value;
+  const 项=数据.账户.filter(a=>a.状态!=='已关闭').map(a=>{
+    const 行们=数据.月度余额.filter(x=>x.月份===月&&x.账户编号===a.编号);
+    const 值=行们.reduce((s,x)=>{
+      const base=余额折算到基础(x,月,行币种(x));
+      const dr=记录展示汇率(x,月,数据.设置.展示货币);
+      return s+((base===null||dr===null)?0:base*dr);
+    },0);
+    return {名:a.名称,值:值,有行:行们.length>0};
+  }).filter(x=>x.有行);
+  if(!项.length){e.innerHTML='<text x="20" y="40" fill="#61776A">本月还没有填写任何账户余额</text>';return;}
+  const max=Math.max(...项.map(x=>Math.abs(x.值)),1),W=300,x0=110;
+  e.innerHTML=项.map((a,i)=>{const w=Math.abs(a.值)/max*W,y=10+i*26;return `<text x="5" y="${y+13}" font-size="12" fill="#E8F5EC">${esc(a.名).slice(0,10)}</text><rect x="${x0}" y="${y}" width="${w}" height="17" rx="3" fill="${a.值<0?'#FF6B6B':色[i%色.length]}"/><text x="${x0+w+5}" y="${y+13}" font-size="12" fill="${a.值<0?'#FF8A8A':'#91A99A'}">${格式金额(Math.round(a.值))}</text>`;}).join('');
+}
+function 画占比(){
+  const e=svg尺寸('图占比',520,220);if(!e)return;
+  const 月=document.getElementById('selMonth').value;
+  const 全部=账户类型选项.map((t,i)=>{
+    let v=0;
+    数据.账户.filter(a=>a.类型===t&&a.状态!=='已关闭').forEach(a=>{
+      const b=数据.月度余额.filter(x=>x.月份===月&&x.账户编号===a.编号)
+        .reduce((s,x)=>{const base=余额折算到基础(x,月,行币种(x));const dr=记录展示汇率(x,月,数据.设置.展示货币);
+          return s+((base===null||dr===null)?0:base*dr);},0);
+      v+=b;
+    });
+    return {名:t,值:v,色:色[i%色.length]};
+  });
+  const 正=全部.filter(x=>x.值>0.005),负=全部.filter(x=>x.值<-0.005);
+  const 总=正.reduce((s,x)=>s+x.值,0);
+  if(!总&&!负.length){e.innerHTML='<text x="20" y="40" fill="#61776A">尚未填写账户余额</text>';return;}
+  let out='';
+  if(总){
+    let a0=-Math.PI/2;
+    正.forEach(x=>{const a1=a0+x.值/总*Math.PI*2;const r=75,cx=130,cy=105;
+      const p1=[cx+r*Math.cos(a0),cy+r*Math.sin(a0)],p2=[cx+r*Math.cos(a1),cy+r*Math.sin(a1)];
+      out+=`<path d="M${cx},${cy} L${p1[0]},${p1[1]} A${r},${r} 0 ${a1-a0>Math.PI?1:0},1 ${p2[0]},${p2[1]} Z" fill="${x.色}" stroke="#09140F"/>`;a0=a1;});
+    out+=正.map((x,i)=>`<rect x="250" y="${16+i*22}" width="12" height="12" fill="${x.色}"/><text x="268" y="${27+i*22}" font-size="12" fill="#E8F5EC">${x.名} ${格式金额(x.值)}（${Math.round(x.值/总*100)}%）</text>`).join('');
+  } else out='<text x="20" y="30" fill="#61776A">没有正余额账户</text>';
+  const 负总=负.reduce((s,x)=>s+x.值,0);
+  const 底=Math.max(190,16+正.length*22+24);
+  out+=`<line x1="20" y1="${底-8}" x2="500" y2="${底-8}" stroke="rgba(0,255,136,0.14)" stroke-width="0.5"/>`;
+  out+=`<text x="20" y="${底+10}" font-size="12" fill="#FF6B6B">信用卡欠款合计 ${格式金额(Math.abs(负总))} ${数据.设置.展示货币}（已从总资产扣除）</text>`;
+  e.innerHTML=out;
+}
+function 画图表(){画趋势();画类型();画账户();画占比();}
+
+/* ---------- 视图：各数据表 ---------- */
+let 卡号展开 = {};
+function 切换卡号(编号){
+  if(卡号展开[编号]) delete 卡号展开[编号]; else 卡号展开[编号]=true;
+  渲染页面();
+}
+function 掩码卡号(s){
+  const 原=String(s||'').trim();
+  if(!原)return '';
+  if(/\s/.test(原)){
+    const 组=原.split(/\s+/);
+    return 组.map((g,i)=>i===组.length-1?g:'*'.repeat(g.length)).join(' ');
+  }
+  if(原.length<=4)return 原;
+  return '*'.repeat(Math.max(原.length-4,4))+原.slice(-4);
+}
+function 卡号单元格(a,i){
+  if(!a.卡号)return `<input value="" onchange="改账户(${i},'卡号',this.value)" placeholder="卡号/账号">`;
+  if(卡号展开[a.编号]){
+    return `<input value="${esc(a.卡号)}" onchange="改账户(${i},'卡号',this.value)"><button onclick="切换卡号('${esc(a.编号)}')" style="margin-top:4px">隐藏</button>`;
+  }
+  return `<span style="font-family:var(--mono);letter-spacing:.5px">${esc(掩码卡号(a.卡号))}</span><button onclick="切换卡号('${esc(a.编号)}')" style="margin-top:4px">显示</button>`;
+}
+function 视图账户(){
+  return `<div class="card"><h2>账户管理 <span class="muted">（${数据.账户.length} 个）</span></h2>
+  <p class="muted">卡号默认只显示后四位，点【显示】可临时查看并编辑；离开这一页后自动收起。导出的 Excel 默认也只保留后四位。</p>
+  <p class="muted hint-scroll">表格列较多，手机上可左右滑动查看全部内容。</p>
+  <div class="scroll"><table><thead><tr><th class="col-id">编号</th><th>账户名称</th><th>账户类型</th><th>币种</th><th>卡号</th><th>开户机构</th><th>国家地区</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody>
+  ${数据.账户.map((a,i)=>`<tr><td class="col-id"><span class="code">${esc(a.编号)}</span></td><td><input value="${esc(a.名称)}" onchange="改账户(${i},'名称',this.value)"></td><td><select onchange="改账户(${i},'类型',this.value)">${账户类型选项.map(x=>`<option ${x===a.类型?'selected':''}>${x}</option>`).join('')}</select></td><td><select onchange="改账户(${i},'币种',this.value)">${币种选项.map(c=>`<option ${c===a.币种?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></td><td>${卡号单元格(a,i)}</td><td><input value="${esc(a.开户机构||'')}" onchange="改账户(${i},'开户机构',this.value)" placeholder="开户行/机构"></td><td><input value="${esc(a.国家地区||'')}" onchange="改账户(${i},'国家地区',this.value)" placeholder="国家/地区"></td><td><select onchange="改账户(${i},'状态',this.value)">${['正常','已关闭'].map(x=>`<option ${x===a.状态?'selected':''}>${x}</option>`).join('')}</select></td><td><textarea class="auto" rows="1" oninput="自动增高(this)" onchange="改账户(${i},'备注',this.value)" placeholder="备注，可换行">${esc(a.备注||'')}</textarea></td><td><button class="danger" onclick="删账户(${i})">删除</button></td></tr>`).join('')}
+  </tbody></table></div><div class="row" style="margin-top:12px"><button onclick="加账户()">＋ 添加账户</button></div></div>`;
+}
+function 行币种(x){
+  if(x && x.币种) return x.币种;
+  const a=数据.账户.find(z=>z.编号===x.账户编号);
+  return (a && a.币种) ? a.币种 : 数据.设置.基础货币;
+}
+function 视图月度余额(){
+  const 月=document.getElementById('selMonth').value;
+  const 行=数据.月度余额.filter(x=>x.月份===月);
+  const 计={};
+  行.forEach(x=>{const k=x.账户编号+'|'+行币种(x);计[k]=(计[k]||0)+1;});
+  const 有重复=行.some(x=>计[x.账户编号+'|'+行币种(x)]>1);
+  return `<div class="card"><h2>月度余额 · ${月}</h2>
+  <p class="muted">每个账户通常一行，只填原币余额。多币种卡（如 Wise、Revolut）可以给同一账户加多行，每行选各自的币种。折算余额按【汇率管理】里的最新汇率实时计算。</p>
+  <p class="muted hint-scroll">表格列较多，手机上可左右滑动查看全部内容。</p>
+  <div class="scroll"><table><thead><tr><th>账户</th><th>账户名称</th><th>币种</th><th>原币余额</th><th>折算余额(${数据.设置.基础货币})</th><th>记录时间</th>${有重复?'<th>校验</th>':''}<th>操作</th></tr></thead><tbody>
+  ${行.map((x,i)=>{
+    const idx=数据.月度余额.indexOf(x);
+    const a=数据.账户.find(z=>z.编号===x.账户编号);
+    const 币=行币种(x);
+    const f=余额折算到基础(x,月,币);
+    const 重=计[x.账户编号+'|'+币]>1;
+    return `<tr>
+      <td><select onchange="改余额(${idx},'账户编号',this.value)">${数据.账户.map(z=>`<option value="${esc(z.编号)}" ${z.编号===x.账户编号?'selected':''}>${esc(z.编号)} ${esc(z.名称)}</option>`).join('')}</select></td>
+      <td>${a?esc(a.名称):'<span class="err">无效账户</span>'}</td>
+      <td><select onchange="改余额(${idx},'币种',this.value)">${币种选项.map(c=>`<option value="${c}" ${c===币?'selected':''}>${c} ${币种名称[c]||''}</option>`).join('')}</select></td>
+      <td><input value="${esc(x.原币余额)}" onchange="改余额(${idx},'原币余额',this.value)"></td>
+      <td>${f===null?'<span class="err">缺少汇率</span>':(f<0?`<span class="down">${格式金额(f)}</span>`:格式金额(f))}</td>
+      <td class="muted" style="font-size:11px">${esc(x.记录时间||'')}</td>
+      ${有重复?`<td>${重?'<span class="err" title="同一账户同一币种出现多行，会重复计入总额">重复</span>':''}</td>`:''}
+      <td><button class="danger" onclick="删余额(${idx})">删除</button></td></tr>`;
+  }).join('')}
+  </tbody></table></div><div class="row" style="margin-top:12px"><button onclick="加余额('${月}')">＋ 添加一行</button><span class="muted">同一账户可按币种加多行</span></div></div>`;
+}
+function 视图汇率(){
+  let s=`<div class="card"><h2>汇率管理 <span class="muted">（格式：1 基础币种 = X 目标币种）</span></h2>
+  <p class="muted">这里是全部折算的唯一汇率来源。同一货币对有多行时，取<b>月份最新</b>的那一行；改动后所有余额与仪表盘立即按新汇率重估，历史月份也会随之变化。</p>
+  <p class="muted">小额币种请多填几位小数，否则折算会明显失真：日元约 1 JPY = 0.005 GBP，韩元约 1 KRW = 0.00057 GBP，港元约 1 HKD = 0.10 GBP。</p>
+  <div class="scroll"><table><thead><tr><th>月份</th><th>基础币种</th><th>目标币种</th><th>汇率</th><th>操作</th></tr></thead><tbody>
+  ${数据.汇率.map((x,i)=>`<tr><td><input value="${esc(x.月份)}" onchange="改汇率(${i},'月份',this.value)" placeholder="2026-12"></td><td><select onchange="改汇率(${i},'基础币种',this.value)">${币种选项.map(c=>`<option ${c===x.基础币种?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></td><td><select onchange="改汇率(${i},'目标币种',this.value)">${币种选项.map(c=>`<option ${c===x.目标币种?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></td><td><input value="${esc(x.汇率)}" onchange="改汇率(${i},'汇率',this.value)"></td><td><button class="danger" onclick="删汇率(${i})">删除</button></td></tr>`).join('')}
+  </tbody></table></div><div class="row" style="margin-top:12px"><button onclick="加汇率()">＋ 添加汇率</button></div></div>`;
+  s+=`<div class="chart"><h3>汇率历史趋势（每个货币对一条线，更新后自动重绘）</h3><svg id="图汇率"></svg></div>`;
+  return s;
+}
+function 画汇率图(){
+  const e=document.getElementById('图汇率');if(!e)return;
+  const 对=new Map();
+  数据.汇率.forEach(x=>{const k=x.基础币种+'→'+x.目标币种;if(!对.has(k))对.set(k,[]);对.get(k).push({月:x.月份,值:取数(x.汇率)});});
+  if(对.size===0){e.setAttribute('viewBox','0 0 900 120');e.innerHTML='<text x="16" y="40" font-size="13" fill="#61776A">尚无汇率数据</text>';return;}
+  对.forEach(v=>v.sort((a,b)=>a.月<b.月?-1:1));
+  const 所有月=[...new Set([...对.values()].flat().map(p=>p.月))].sort();
+  const K=对.size,rowH=70,top=26,bottom=34;
+  const H=top+K*rowH+bottom;
+  const px0=232,px1=872,PW=px1-px0,PH=40;
+  e.setAttribute('viewBox','0 0 900 '+H);
+  let out='';
+  所有月.forEach((m,i)=>{
+    const x=所有月.length>1?px0+i/(所有月.length-1)*PW:px0+PW/2;
+    out+=`<line x1="${x}" y1="${top-8}" x2="${x}" y2="${top+K*rowH-30}" stroke="rgba(0,255,136,0.055)"/>`;
+  });
+  let li=0;
+  对.forEach((点组,键)=>{
+    const yTop=top+li*rowH, 色值=色[li%色.length];li++;
+    const 值们=点组.map(p=>p.值),max=Math.max(...值们),min=Math.min(...值们);
+    const 范=(max-min)||Math.abs(max)||1;
+    out+=`<line x1="${px0}" y1="${yTop+PH}" x2="${px1}" y2="${yTop+PH}" stroke="rgba(0,255,136,0.10)"/>`;
+    out+=`<text x="14" y="${yTop+17}" font-size="13" fill="#E8F5EC">${esc(键)}</text>`;
+    out+=`<text x="14" y="${yTop+36}" font-size="13" fill="${色值}" font-family="'JetBrains Mono',Consolas,monospace">最新 ${点组[点组.length-1].值}</text>`;
+    const 精=max<0.01?6:(max<1?4:2);
+    out+=`<text x="${px0-8}" y="${yTop+12}" font-size="10" fill="#61776A" text-anchor="end">${max.toFixed(精)}</text>`;
+    out+=`<text x="${px0-8}" y="${yTop+PH}" font-size="10" fill="#61776A" text-anchor="end">${min.toFixed(精)}</text>`;
+    const pts=点组.map(p=>{
+      const xi=所有月.indexOf(p.月);
+      const x=所有月.length>1?px0+xi/(所有月.length-1)*PW:px0+PW/2;
+      const y=yTop+PH-(p.值-min)/范*PH;
+      return [x,y];
+    });
+    out+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${色值}" stroke-width="2" stroke-linejoin="round"/>`;
+    out+=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${色值}"/>`).join('');
+  });
+  const yBase=top+K*rowH;
+  const step=Math.ceil(所有月.length/12);
+  所有月.forEach((m,i)=>{
+    if(i%step!==0 && i!==所有月.length-1)return;
+    const x=所有月.length>1?px0+i/(所有月.length-1)*PW:px0+PW/2;
+    out+=`<text x="${x}" y="${yBase+4}" font-size="11" fill="#91A99A" text-anchor="middle">${m.slice(2)}</text>`;
+  });
+  e.innerHTML=out;
+}
+function 视图预算(){
+  const 月=document.getElementById('selMonth').value;
+  const 行=数据.预算.filter(x=>x.月份===月);
+  return `<div class="card"><h2>预算管理 · ${月}</h2><p class="muted">预算金额和本月实际支出都在这里填。剩余与使用率自动算，超支标红。</p>
+  <div class="scroll"><table><thead><tr><th>分类</th><th>预算金额</th><th>实际支出</th><th>剩余预算</th><th>使用率</th><th>操作</th></tr></thead><tbody>
+  ${行.map(x=>{const i=数据.预算.indexOf(x),剩=取数(x.预算金额)-取数(x.实际支出),率=取数(x.预算金额)?取数(x.实际支出)/取数(x.预算金额):0;return `<tr><td>${esc(x.分类)}</td><td><input value="${esc(x.预算金额)}" onchange="改预算(${i},'预算金额',this.value)"></td><td><input value="${esc(x.实际支出)}" onchange="改预算(${i},'实际支出',this.value)"></td><td class="${剩<0?'err':''}">${格式金额(剩)}</td><td class="${率>1?'err':''}">${(率*100).toFixed(1)}%</td><td><button class="danger" onclick="删预算(${i})">删除</button></td></tr>`;}).join('')}
+  </tbody></table></div><div class="row" style="margin-top:12px"><select id="新预算分类">${预算分类.map(c=>`<option>${c}</option>`).join('')}</select><button onclick="加预算('${月}')">＋ 添加分类</button></div></div>`;
+}
+function 视图投资(){
+  const 持有=数据.投资.filter(x=>x.状态!=='已清仓');
+  const 历史=数据.投资.filter(x=>x.状态==='已清仓');
+  const 当前=投资子页==='当前持有'?持有:历史;
+  let s=`<div class="card"><h2>投资管理</h2>
+  <div class="row"><button class="${投资子页==='当前持有'?'primary':''}" onclick="切投资子页('当前持有')">当前持有 (${持有.length})</button>
+  <button class="${投资子页==='历史记录'?'primary':''}" onclick="切投资子页('历史记录')">历史记录 (${历史.length})</button></div><p class="muted hint-scroll">表格列较多，手机上可左右滑动查看全部内容。</p>`;
+  if(投资子页==='当前持有'){
+    s+=`<p class="muted">填投入成本、当前市值、估值日期。收益自动计算。补仓时请输入补仓金额与补仓后的当前总市值；清仓会把这项投资移入历史记录。勾选“图表”列的投资才会显示在下方图表中。</p>
+    <div class="scroll"><table><thead><tr><th>名称</th><th>类型</th><th>币种</th><th>建仓日期</th><th>投入成本</th><th>当前市值</th><th>估值日期</th><th>未实现收益</th><th>总收益</th><th>收益率</th><th>年化收益率</th><th class="col-check">图表</th><th>操作</th></tr></thead><tbody>
+    ${当前.map(x=>{const i=数据.投资.indexOf(x);const 未=取数(x.当前市值)-取数(x.投入成本),总=取数(x.已实现收益)+未,率=取数(x.投入成本)?总/取数(x.投入成本):0;return `<tr><td><input value="${esc(x.名称)}" onchange="改投资(${i},'名称',this.value)"></td><td><select onchange="改投资(${i},'类型',this.value)">${投资类型选项.map(t=>`<option ${t===x.类型?'selected':''}>${t}</option>`).join('')}</select>${x.类型==='其他'?`<br><input value="${esc(x.自定义类型||'')}" onchange="改投资(${i},'自定义类型',this.value)" placeholder="自定义类型" style="width:110px;margin-top:4px">`:''}</td><td><select onchange="改投资(${i},'币种',this.value)">${币种选项.map(c=>`<option ${c===x.币种?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></td><td><input type="date" value="${esc(x.建仓日期||'')}" onchange="改投资(${i},'建仓日期',this.value)"></td><td><input value="${esc(x.投入成本)}" onchange="改投资(${i},'投入成本',this.value)"></td><td><input value="${esc(x.当前市值)}" onchange="改投资(${i},'当前市值',this.value)"></td><td><input type="date" value="${esc(x.估值日期)}" onchange="改投资(${i},'估值日期',this.value)"></td><td>${格式金额(未)}</td><td>${格式金额(总)}</td><td>${(率*100).toFixed(1)}%</td><td>${年化收益率(x)===null?'—':(年化收益率(x)*100).toFixed(1)+'%'}</td><td class="col-check"><input type="checkbox" title="勾选后显示在下方图表" ${x.图表显示!==false?'checked':''} onchange="改投资(${i},'图表显示',this.checked)"></td><td><button onclick="补仓投资(${i})">补仓</button> <button onclick="清仓投资(${i})">清仓</button> <button class="danger" onclick="删投资(${i})">删除</button></td></tr>`;}).join('')||'<tr><td colspan="13" class="muted" style="text-align:center">暂无持有中的投资</td></tr>'}
+    </tbody></table></div><div class="row" style="margin-top:12px"><button onclick="加投资()">＋ 添加投资</button></div>
+    <div class="charts" style="margin-top:16px">
+      <div class="chart"><h3>各笔收益率（绿=盈利，红=亏损）</h3><svg id="图收益率当前"></svg></div>
+      <div class="chart"><h3>各笔持仓时长（天）</h3><svg id="图持仓当前"></svg></div>
+    </div>`;
+  } else {
+    const st=投资历史统计();
+    s+=`<p class="muted">已清仓的投资保存在这里，不进入当前投资市值统计。点击“撤销清仓”可恢复为持有。勾选“图表”列的投资才会显示在下方图表中。</p>
+    <div class="kpis">
+      <div class="kpi"><div class="l">清仓笔数</div><div class="v">${st.笔数}</div></div>
+      <div class="kpi"><div class="l">最长持仓</div><div class="v">${st.最长持仓===null?'—':st.最长持仓+' 天'}</div></div>
+      <div class="kpi"><div class="l">最大收益率</div><div class="v up">${st.最大收益率===null?'—':(st.最大收益率*100).toFixed(1)+'%'}</div></div>
+      <div class="kpi"><div class="l">最大亏损率</div><div class="v down">${st.最大亏损率===null?'—':(st.最大亏损率*100).toFixed(1)+'%'}</div></div>
+      <div class="kpi"><div class="l">平均收益率</div><div class="v">${st.平均收益率===null?'—':(st.平均收益率*100).toFixed(1)+'%'}</div></div>
+      <div class="kpi"><div class="l">平均年化收益率</div><div class="v">${st.平均年化===null?'—':(st.平均年化*100).toFixed(1)+'%'}</div></div>
+      <div class="kpi"><div class="l">盈利 / 亏损笔数</div><div class="v">${st.盈利笔数} / ${st.笔数-st.盈利笔数}</div></div>
+      <div class="kpi"><div class="l">累计已实现盈亏</div><div class="v ${st.累计盈亏===null?'':(st.累计盈亏>=0?'up':'down')}">${st.累计盈亏===null?'缺少汇率':格式金额(st.累计盈亏)+' '+数据.设置.基础货币}</div></div>
+    </div>
+    <div class="charts" style="margin-bottom:16px">
+      <div class="chart"><h3>各笔收益率（绿=盈利，红=亏损）</h3><svg id="图收益率"></svg></div>
+      <div class="chart"><h3>各笔持仓时长（天）</h3><svg id="图持仓"></svg></div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>名称</th><th>类型</th><th>币种</th><th>建仓日期</th><th>持仓天数</th><th>投入成本</th><th>清仓金额</th><th>清仓日期</th><th>盈亏</th><th>收益率</th><th>年化收益率</th><th class="col-check">图表</th><th>操作</th></tr></thead><tbody>
+    ${当前.map(x=>{const i=数据.投资.indexOf(x);const c=取数(x.投入成本),g=取数(x.清仓金额),总=g-c,率=c?总/c:0,天=持仓天数(x);return `<tr><td>${esc(x.名称)}</td><td>${esc(投资类型名(x))}</td><td>${esc(x.币种)}</td><td>${esc(建仓日(x)||'')}</td><td>${天===null?'—':天+' 天'}</td><td>${格式金额(c)}</td><td>${格式金额(g)}</td><td>${esc(x.清仓日期||'')}</td><td class="${总<0?'down':'up'}">${格式金额(总)}</td><td class="${率<0?'down':'up'}">${(率*100).toFixed(1)}%</td><td>${年化收益率(x)===null?'—':(年化收益率(x)*100).toFixed(1)+'%'}</td><td class="col-check"><input type="checkbox" title="勾选后显示在下方图表" ${x.图表显示!==false?'checked':''} onchange="改投资(${i},'图表显示',this.checked)"></td><td><button onclick="撤销清仓(${i})">撤销清仓</button> <button class="danger" onclick="删投资(${i})">删除</button></td></tr>`;}).join('')||'<tr><td colspan="13" class="muted" style="text-align:center">暂无已清仓投资</td></tr>'}
+    </tbody></table></div>`;
+  }
+  return s+`</div>`;
+}
+function 切投资子页(p){投资子页=p;渲染页面();}
+function 补仓投资(i){
+  const x=数据.投资[i];
+  const 原成本=取数(x.投入成本),原市值=取数(x.当前市值);
+  const 金额s=prompt(`给「${x.名称}」补仓的金额（${x.币种}）：`,'0');
+  if(金额s===null||取数(金额s)<=0)return;
+  const 金额=取数(金额s);
+  const 市值s=prompt(`补仓后「${x.名称}」的当前总市值（${x.币种}）：\n补仓前市值 ${原市值}，请按最新估值重新填写总额。`,String(原市值+金额));
+  if(市值s===null||取数(市值s)<0)return;
+  const 新市值=取数(市值s);
+  x.投入成本=String(原成本+金额);
+  x.当前市值=String(新市值);
+  x.估值日期=new Date().toISOString().slice(0,10);
+  x.操作历史=x.操作历史||[];
+  x.操作历史.push({日期:x.估值日期,动作:'补仓',金额:金额,市值:新市值,说明:'补仓并重新估值'});
+  保存();渲染页面();alert('补仓已记录：投入成本增加 '+金额+'，当前市值已更新为你填写的总市值。');
+}
+function 清仓投资(i){
+  const x=数据.投资[i];
+  const 到账=prompt(`「${x.名称}」清仓实际到账金额（${x.币种}）：`,x.当前市值);
+  if(到账===null||取数(到账)<=0)return;
+  if(!confirm('清仓后这项投资会移入【历史记录】，不再计入当前投资市值。确定吗？'))return;
+  x.清仓金额=String(取数(到账));
+  x.清仓日期=new Date().toISOString().slice(0,10);
+  x.状态='已清仓';
+  x.操作历史=x.操作历史||[];
+  x.操作历史.push({日期:x.清仓日期,动作:'清仓',金额:取数(到账),市值:取数(到账),说明:'清仓到账'});
+  保存();渲染页面();alert('已清仓。请记得在【月度余额】里把这笔到账金额加到对应账户。');
+}
+function 撤销清仓(i){
+  const x=数据.投资[i];
+  if(!confirm(`把「${x.名称}」恢复为当前持有？`))return;
+  x.状态='持有';
+  x.当前市值=x.清仓金额;
+  x.操作历史=x.操作历史||[];
+  x.操作历史.push({日期:new Date().toISOString().slice(0,10),动作:'撤销清仓',金额:0,市值:取数(x.清仓金额),说明:'恢复为持有'});
+  保存();渲染页面();
+}
+function 建仓日(x){
+  if(x.建仓日期)return x.建仓日期;
+  if(x.操作历史&&x.操作历史.length){const ds=x.操作历史.map(h=>h.日期).filter(Boolean).sort();if(ds.length)return ds[0];}
+  return x.估值日期||'';
+}
+function 持仓天数(x){
+  const d0=建仓日(x),d1=x.清仓日期;
+  if(!d0||!d1)return null;
+  const t=(new Date(d1)-new Date(d0))/86400000;
+  return isNaN(t)||t<0?null:Math.round(t);
+}
+function 投资历史统计(){
+  const 已清=数据.投资.filter(x=>x.状态==='已清仓');
+  const 明细=已清.map(x=>{const c=取数(x.投入成本),g=取数(x.清仓金额);return{x,收益:g-c,收益率:c?(g-c)/c:0,天数:持仓天数(x),币种:x.币种};});
+  const 收益列表=明细.map(d=>d.收益率);
+  const 天数列表=明细.map(d=>d.天数).filter(v=>v!==null);
+  let 累计=0,有缺=false;
+  明细.forEach(d=>{const 月=(d.x.清仓日期||d.x.估值日期||'').slice(0,7);const v=折算到基础(月,d.币种,d.收益);if(v===null)有缺=true;else 累计+=v;});
+  return{笔数:已清.length,明细,
+    最长持仓:天数列表.length?Math.max(...天数列表):null,
+    最大收益率:收益列表.length?Math.max(...收益列表):null,
+    最大亏损率:收益列表.length?Math.min(...收益列表):null,
+    平均收益率:收益列表.length?收益列表.reduce((a,b)=>a+b,0)/收益列表.length:null,
+    平均年化:(()=>{const a=明细.map(d=>年化收益率(d.x)).filter(v=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;})(),
+    盈利笔数:明细.filter(d=>d.收益>0).length,
+    累计盈亏:有缺?null:累计};
+}
+function 年化收益率(x){
+  const c=取数(x.投入成本);if(c<=0)return null;
+  const 总=x.状态==='已清仓'?(取数(x.清仓金额)-c):(取数(x.当前市值)+取数(x.已实现收益)-c);
+  const 率=总/c;if(1+率<=0)return null;
+  const d0=建仓日(x),d1=x.状态==='已清仓'?(x.清仓日期||''):(x.估值日期||new Date().toISOString().slice(0,10));
+  if(!d0||!d1)return null;
+  const 天=Math.round((new Date(d1)-new Date(d0))/86400000);
+  if(天<=0)return null;
+  return Math.pow(1+率,365/天)-1;
+}
+function 当前持仓天数(x){
+  const d0=建仓日(x);if(!d0)return null;
+  const d1=new Date().toISOString().slice(0,10);
+  const t=(new Date(d1)-new Date(d0))/86400000;
+  return isNaN(t)||t<0?null:Math.round(t);
+}
+function 当前投资明细(){
+  return 数据.投资.filter(x=>x.状态!=='已清仓').map(x=>{
+    const c=取数(x.投入成本);
+    const 总=取数(x.已实现收益)+取数(x.当前市值)-c;
+    return {x:x,收益:总,收益率:c?总/c:0,天数:当前持仓天数(x)};
+  });
+}
+function 画收益柱(id,列表,空文){
+  const e=document.getElementById(id);if(!e)return;
+  e.setAttribute('viewBox','0 0 560 '+Math.max(130,40+列表.length*30));
+  if(!列表.length){e.innerHTML='<text x="20" y="44" font-size="13" fill="#61776A">'+(空文||'暂无数据')+'</text>';return;}
+  const max=Math.max.apply(null,列表.map(d=>Math.abs(d.收益率)).concat([0.01])),零=280,半=230;
+  let h=`<line x1="${零}" y1="10" x2="${零}" y2="${28+列表.length*30}" stroke="rgba(0,255,136,0.25)"/>`;
+  列表.forEach((d,i)=>{const y=16+i*30,w=Math.max(Math.abs(d.收益率)/max*半,1),col=d.收益率>=0?'#00FF88':'#FF6B6B',x=d.收益率>=0?零:零-w;
+    h+=`<text x="5" y="${y+13}" font-size="12" fill="#E8F5EC">${esc(d.x.名称).slice(0,9)}</text>`;
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="18" rx="3" fill="${col}"/>`;
+    h+=`<text x="${d.收益率>=0?零+w+4:零-w-44}" y="${y+13}" font-size="12" fill="${col}">${(d.收益率*100).toFixed(1)}%</text>`;});
+  e.innerHTML=h;
+}
+function 画持仓柱(id,列表){
+  const e=document.getElementById(id);if(!e)return;
+  const 项=列表.filter(d=>d.天数!==null);
+  e.setAttribute('viewBox','0 0 560 '+Math.max(130,40+项.length*30));
+  if(!项.length){e.innerHTML='<text x="20" y="44" font-size="13" fill="#61776A">暂无持仓日期数据，请填写建仓日期</text>';return;}
+  const max=Math.max.apply(null,项.map(d=>d.天数).concat([1]));
+  e.innerHTML=项.map((d,i)=>{const y=16+i*30,w=d.天数/max*370;return `<text x="5" y="${y+13}" font-size="12" fill="#E8F5EC">${esc(d.x.名称).slice(0,9)}</text><rect x="110" y="${y}" width="${w}" height="18" rx="3" fill="#00D9C0"/><text x="${115+w}" y="${y+13}" font-size="12" fill="#E8F5EC">${d.天数} 天</text>`;}).join('');
+}
+function 画投资历史图(){
+  const st=投资历史统计();
+  const 显示=st.明细.filter(d=>d.x.图表显示!==false);
+  画收益柱('图收益率',显示,显示.length?'':'暂无勾选的投资');
+  画持仓柱('图持仓',显示);
+}
+function 画当前投资图(){
+  const 显示=当前投资明细().filter(d=>d.x.图表显示!==false);
+  画收益柱('图收益率当前',显示,显示.length?'':'暂无勾选的投资');
+  画持仓柱('图持仓当前',显示);
+}
+function 视图长期账单(){
+  const 列表=数据.长期账单||[];
+  const st=账单统计();
+  const cur=数据.设置.展示货币;
+  const k=(l,v)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${格式金额(v)} ${cur}</div></div>`;
+  let s=`<div class="card"><h2>长期账单 <span class="muted">（分期账单与购物车）</span></h2>
+  <p class="muted">记录分期付款账单与计划购入的物品。勾选「计入扣除」的项目，其剩余金额会直接从仪表盘总资产中扣除。</p><p class="muted hint-scroll">表格列较多，手机上可左右滑动查看全部内容。</p>
+  <div class="kpis">
+    <div class="kpi hl"><div class="l">计入扣除合计</div><div class="v">${格式金额(st.勾选合计)} ${cur}</div></div>
+    ${k('分期剩余',st.分期合计)}${k('购物车合计',st.购物车合计)}${k('已付累计',st.已付合计)}<div class="kpi"><div class="l">账单笔数</div><div class="v">${列表.length}</div></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>名称</th><th>类型</th><th>币种</th><th>总金额</th><th>期数</th><th>已还期数</th><th class="col-num">每期</th><th class="col-num">剩余应扣</th><th>开始日期</th><th>备注</th><th class="col-check">计入扣除</th><th>操作</th></tr></thead><tbody>
+  ${列表.map((b,i)=>{const 剩=账单剩余(b),每=账单每期(b),购物=b.类型==='购物车';return `<tr>
+    <td><input value="${esc(b.名称)}" onchange="改账单(${i},'名称',this.value)"></td>
+    <td><select onchange="改账单(${i},'类型',this.value)">${['分期账单','购物车'].map(t=>`<option ${t===b.类型?'selected':''}>${t}</option>`).join('')}</select></td>
+    <td><select onchange="改账单(${i},'币种',this.value)">${币种选项.map(c=>`<option ${c===b.币种?'selected':''} value="${c}">${c} ${币种名称[c]||''}</option>`).join('')}</select></td>
+    <td><input value="${esc(b.总金额)}" onchange="改账单(${i},'总金额',this.value)"></td>
+    <td><input value="${esc(b.期数)}" onchange="改账单(${i},'期数',this.value)" ${购物?'disabled':''}></td>
+    <td><input value="${esc(b.已还期数)}" onchange="改账单(${i},'已还期数',this.value)" ${购物?'disabled':''}></td>
+    <td class="col-num">${格式金额(每)} ${esc(b.币种)}</td>
+    <td class="col-num down">${格式金额(剩)} ${esc(b.币种)}</td>
+    <td><input type="date" value="${esc(b.开始日期||'')}" onchange="改账单(${i},'开始日期',this.value)"></td>
+    <td><textarea class="auto" rows="1" oninput="自动增高(this)" onchange="改账单(${i},'备注',this.value)" placeholder="备注">${esc(b.备注||'')}</textarea></td>
+    <td class="col-check"><input type="checkbox" title="勾选后从总资产扣除" ${b.计入扣除!==false?'checked':''} onchange="改账单(${i},'计入扣除',this.checked)"></td>
+    <td><button class="danger" onclick="删账单(${i})">删除</button></td></tr>`;}).join('')||'<tr><td colspan="12" class="muted" style="text-align:center">暂无长期账单</td></tr>'}
+  </tbody></table></div>
+  <div class="row" style="margin-top:12px"><button onclick="加账单()">＋ 添加分期账单</button> <button onclick="加购物车()">＋ 添加购物车</button></div>
+  <p class="muted" style="margin-top:10px">剩余应扣 = 每期金额 ×（期数 − 已还期数）。购物车按期数 1 计算，全额计入。只有勾选的项目才会扣减仪表盘总资产。</p>
+  </div>`;
+  return s;
+}
+function 改账单(i,k,v){数据.长期账单[i][k]=v;保存();setTimeout(渲染页面,0);}
+function 删账单(i){if(confirm('删除这条长期账单？')){数据.长期账单.splice(i,1);保存();渲染页面();}}
+function 加账单(){数据.长期账单.push({编号:新id(),名称:'新分期账单',类型:'分期账单',币种:数据.设置.基础货币,总金额:'0',期数:'12',已还期数:'0',开始日期:new Date().toISOString().slice(0,10),备注:'',计入扣除:true});保存();渲染页面();}
+function 加购物车(){数据.长期账单.push({编号:新id(),名称:'购物车物品',类型:'购物车',币种:数据.设置.基础货币,总金额:'0',期数:'1',已还期数:'0',开始日期:new Date().toISOString().slice(0,10),备注:'',计入扣除:true});保存();渲染页面();}
+function 视图数据交换(){
+  return `<div class="card"><h2>数据交换（所有导出、导入、清空操作都在这里）</h2>
+  <div class="row">
+    <button class="primary" onclick="导出Excel()">导出 Excel（带公式）</button>
+    <button onclick="导出JSON()">导出 JSON 备份</button>
+    <button onclick="document.getElementById('fileInput').click()">导入 JSON 备份</button>
+    <button class="danger" onclick="清空重来()">清空重来</button>
+  </div>
+  <p class="muted">汇率口径：所有余额折算、历史趋势与仪表盘都按【汇率管理】里的最新汇率实时计算。更新汇率会立即重估全部数字（包括历史月份）。</p>
+  <div class="row" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+    <input type="checkbox" ${数据.设置.导出完整卡号?'checked':''} onchange="设导出完整卡号(this.checked)"> 导出 Excel 时包含完整卡号（默认不含，只保留后四位）</label></div>
+  <p class="muted">Excel 用于存档、给会计、给家人、或迁移回 Excel 继续编辑。JSON 用于换设备时完整恢复数据——<b>JSON 备份包含完整卡号</b>，转发或上传前请谨慎。所有数据都保存在本机浏览器，不上传任何地方。</p>
+  <p class="muted">提示：浏览器清理缓存可能清除数据，请定期导出 JSON 备份。清空重来会删除本机所有数据并重新开始问卷，操作前请先导出备份。</p></div>` + 视图快照();
+}
+function 视图快照(){
+  const m=读元(), 单=快照清单();
+  return `<div class="card" style="margin-top:16px"><h2>本机快照（防误改、防损坏）</h2>
+  <p class="muted">每次保存前都会留一份「上一版」；距上次快照超过 10 分钟时再存一个历史点，最多 3 个。快照只在本机浏览器里，清缓存会一起消失——它防的是误操作和写入损坏，不能替代导出备份。</p>
+  <p class="muted">上次保存：${esc(时间文本(m.上次保存))}　·　上次导出备份：${esc(时间文本(m.上次导出))}</p>
+  ${单.length?`<div class="scroll"><table><thead><tr><th>来源</th><th>时间</th><th>内容</th><th>操作</th></tr></thead><tbody>
+    ${单.map(x=>`<tr><td>${esc(x.名)}</td><td class="muted">${esc(时间文本(x.时间))}</td><td>${esc(x.摘要)}</td><td><button ${x.有效?'':'disabled'} onclick="恢复快照('${x.键}')">恢复</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<p class="muted">还没有快照。改动一次数据后就会自动产生。</p>'}
+  <div class="row" style="margin-top:12px"><button onclick="立即快照()">立即生成一个快照</button></div></div>`;
+}
+
+function 设导出完整卡号(v){数据.设置.导出完整卡号=!!v;保存();渲染页面();}
+
+function 清空重来(){
+  if(!confirm('确定清空所有数据并重新填写问卷？建议先导出备份。'))return;
+  Object.keys(localStorage).filter(k=>k.indexOf(存储键)===0).forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+
+/* ---------- 增删改 ---------- */
+function 改账户(i,k,v){数据.账户[i][k]=v;保存();setTimeout(渲染页面,0);}
+function 删账户(i){if(confirm('删除这个账户？该账户的月度余额不会被删除。')){数据.账户.splice(i,1);保存();渲染页面();}}
+function 加账户(){const a={编号:下一个账户编号(),名称:'新账户',类型:'活期账户',币种:数据.设置.基础货币,卡号:'',开户机构:'',国家地区:'',状态:'正常',备注:''};数据.账户.push(a);保存();渲染页面();}
+function 改余额(i,k,v){
+  const r=数据.月度余额[i];
+  if(k==='账户编号'){
+    r.账户编号=v;
+    if(!r.币种){const a=数据.账户.find(z=>z.编号===v);if(a)r.币种=a.币种;}
+  } else {
+    r[k]=v;
+  }
+  if(k==='原币余额'||k==='账户编号'||k==='币种'){
+    const 快=币种快照(r.月份,行币种(r));
+    r.记账汇率=快.记账汇率;r.展示汇率快照=快.展示汇率快照;
+  }
+  if(k==='原币余额')r.修改时间=new Date().toLocaleString('zh-CN');
+  保存();setTimeout(渲染页面,0);
+}
+function 删余额(i){数据.月度余额.splice(i,1);保存();渲染页面();}
+function 加余额(月){
+  const a=数据.账户[0];
+  const 币=a?a.币种:数据.设置.基础货币;
+  const 快=币种快照(月,币);
+  数据.月度余额.push({月份:月,账户编号:a?a.编号:'',币种:币,原币余额:'0',记账汇率:快.记账汇率,展示汇率快照:快.展示汇率快照,记录时间:new Date().toLocaleString('zh-CN')});
+  保存();渲染页面();
+}
+function 改汇率(i,k,v){数据.汇率[i][k]=v;保存();setTimeout(渲染页面,0);}
+function 删汇率(i){数据.汇率.splice(i,1);保存();渲染页面();}
+function 加汇率(){数据.汇率.push({月份:月份序列(1)[0],基础币种:数据.设置.基础货币,目标币种:数据.设置.展示货币,汇率:'1'});保存();渲染页面();}
+function 改预算(i,k,v){数据.预算[i][k]=v;保存();setTimeout(渲染页面,0);}
+function 删预算(i){数据.预算.splice(i,1);保存();渲染页面();}
+function 加预算(月){const c=document.getElementById('新预算分类').value;数据.预算.push({月份:月,分类:c,预算金额:'0',实际支出:'0'});保存();渲染页面();}
+function 改投资(i,k,v){数据.投资[i][k]=v;保存();setTimeout(渲染页面,0);}
+function 删投资(i){数据.投资.splice(i,1);保存();渲染页面();}
+function 加投资(){const t=new Date().toISOString().slice(0,10);数据.投资.push({编号:新id(),名称:'新投资',类型:'基金',币种:数据.设置.基础货币,建仓日期:t,投入成本:'0',当前市值:'0',估值日期:t,已实现收益:'0',状态:'持有'});保存();渲染页面();}
+
+/* ---------- JSON 备份 ---------- */
+function 下载(字节,名,类型){
+  const blob=new Blob([字节],{type:类型});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=名;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function 导出JSON(){记元('上次导出',Date.now());下载(JSON.stringify(数据,null,2),'PFMS备份_'+new Date().toISOString().slice(0,10)+'.json','application/json');}
+function 导入JSON(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.设置||!d.账户)throw Error('格式不对');if(confirm('导入将覆盖当前所有数据，确定吗？')){数据=d;if(!Array.isArray(数据.长期账单))数据.长期账单=[];整理账户编号();const n=补全快照();保存();渲染页面();alert('导入成功'+(n?'，已为 '+n+' 条历史余额补充汇率快照':''));}}catch(err){alert('导入失败：'+err.message);}};
+  r.readAsText(f);e.target.value='';
+}
+
+/* ---------- 极简 XLSX 生成（无外部依赖） ---------- */
+const CRC表=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC表[(c^bytes[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zip包(文件们){
+  const enc=new TextEncoder();const 部件=[];const 目录=[];let 偏移=0;
+  文件们.forEach(f=>{
+    const 名=enc.encode(f.名),数=enc.encode(f.内容),校=crc32(数);
+    const h=new Uint8Array(30+名.length);const v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0,true);v.setUint16(8,0,true);
+    v.setUint32(14,校,true);v.setUint32(18,数.length,true);v.setUint32(22,数.length,true);
+    v.setUint16(26,名.length,true);h.set(名,30);
+    部件.push(h,数);
+    const c=new Uint8Array(46+名.length);const cv=new DataView(c.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+    cv.setUint32(16,校,true);cv.setUint32(20,数.length,true);cv.setUint32(24,数.length,true);
+    cv.setUint16(28,名.length,true);cv.setUint32(42,偏移,true);c.set(名,46);
+    目录.push(c);偏移+=h.length+数.length;
+  });
+  const 目长=目录.reduce((s,x)=>s+x.length,0);
+  const end=new Uint8Array(22);const ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,文件们.length,true);ev.setUint16(10,文件们.length,true);
+  ev.setUint32(12,目长,true);ev.setUint32(16,偏移,true);
+  return new Blob([...部件,...目录,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xml转义(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function 单元格(ref,值,公式){
+  if(公式)return `<c r="${ref}"><f>${xml转义(公式)}</f><v>0</v></c>`;
+  if(值===''||值==null)return '';
+  if(typeof 值==='number')return `<c r="${ref}"><v>${值}</v></c>`;
+  return `<c r="${ref}" t="inlineStr"><is><t>${xml转义(值)}</t></is></c>`;
+}
+function 列字母(n){let s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26);}return s;}
+function 表xml(表头,行,公式列){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  x+='<row r="1">'+表头.map((h,i)=>单元格(列字母(i+1)+'1',h)).join('')+'</row>';
+  行.forEach((r,ri)=>{const n=ri+2;x+=`<row r="${n}">`+r.map((v,i)=>{
+    const ref=列字母(i+1)+n;const f=公式列&&公式列[i]?公式列[i](n):null;
+    return 单元格(ref,v,f);
+  }).join('')+'</row>';});
+  return x+'</sheetData></worksheet>';
+}
+function 导出Excel(){
+  const sheets=[];
+  sheets.push({名:'账户',表头:['账户编号','账户名称','账户类型','币种','卡号','开户机构','国家地区','状态','备注'],行:数据.账户.map(a=>[a.编号,a.名称,a.类型,a.币种,(数据.设置.导出完整卡号?(a.卡号||''):掩码卡号(a.卡号)),a.开户机构||'',a.国家地区||'',a.状态,a.备注||''])});
+  sheets.push({名:'汇率管理',表头:['月份','基础币种','目标币种','汇率'],行:数据.汇率.map(x=>[x.月份,x.基础币种,x.目标币种,取数(x.汇率)])});
+  sheets.push({名:'预算管理',表头:['月份','分类','预算金额','实际支出','剩余预算','预算使用率'],
+    行:数据.预算.map(x=>[x.月份,x.分类,取数(x.预算金额),取数(x.实际支出),'',0]),
+    公式列:[null,null,null,null,n=>`C${n}-D${n}`,n=>`IF(C${n}=0,0,D${n}/C${n})`]});
+  sheets.push({名:'投资管理',表头:['编号','名称','类型','币种','状态','建仓日期','投入成本','当前市值','估值日期','已实现收益','未实现收益','总收益','收益率','年化收益率','清仓金额','清仓日期','持仓天数'],
+    行:数据.投资.map(x=>{const c=取数(x.投入成本);return [x.编号,x.名称,投资类型名(x),x.币种,x.状态||'持有',建仓日(x),c,取数(x.当前市值),x.估值日期,取数(x.已实现收益),'','',0,年化收益率(x)===null?'':年化收益率(x),x.清仓金额||'',x.清仓日期||'',持仓天数(x)===null?'':持仓天数(x)];}),
+    公式列:[null,null,null,null,null,null,null,null,null,null,n=>`H${n}-G${n}`,n=>`J${n}+K${n}`,n=>`IF(G${n}=0,0,L${n}/G${n})`,null,null,null,null]});
+  sheets.push({名:'长期账单',表头:['编号','名称','类型','币种','总金额','期数','已还期数','每期金额','剩余应扣','开始日期','备注','计入扣除'],
+    行:(数据.长期账单||[]).map(b=>[b.编号,b.名称,b.类型,b.币种||数据.设置.基础货币,取数(b.总金额),取数(b.期数),取数(b.已还期数),账单每期(b),账单剩余(b),b.开始日期||'',b.备注||'',b.计入扣除!==false?'是':'否'])});
+  sheets.push({名:'月度余额',表头:['月份','账户编号','账户名称','账户类型','币种','原币余额','录入时汇率','折算余额（按最新汇率）','记录时间','修改时间'],
+    行:数据.月度余额.map(x=>{const a=数据.账户.find(z=>z.编号===x.账户编号);const 币=行币种(x);const base=余额折算到基础(x,x.月份,币);return [x.月份,x.账户编号,a?a.名称:'无效账户',a?a.类型:'',币,取数(x.原币余额),x.记账汇率===undefined?'':取数(x.记账汇率),base===null?'':base,x.记录时间||'',x.修改时间||''];})});
+  const m=计算指标();
+  sheets.push({名:'仪表盘',表头:['指标','数值'],行:[['账户总数',数据.账户.length],['正常账户数',m.正常账户数],['当月总资产',m.总资产||0],['上月总资产',m.上月总资产||0],['月度变化',m.月度变化||0],['投资市值',m.投资市值||0],['预算总额',m.预算总额],['预算实际',m.预算实际],['展示货币',数据.设置.展示货币],['折算口径','记账当时汇率快照（历史固定）'],['信用卡欠款',m.信用卡欠款||0],['长期账单扣减',m.长期账单扣减||0],['历史清仓笔数',投资历史统计().笔数],['历史最长持仓(天)',投资历史统计().最长持仓||0],['历史最大收益率',投资历史统计().最大收益率||0],['历史最大亏损率',投资历史统计().最大亏损率||0],['历史平均收益率',投资历史统计().平均收益率||0]]});
+
+  const 文件们=[];
+  文件们.push({名:'[Content_Types].xml',内容:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'});
+  文件们.push({名:'_rels/.rels',内容:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
+  文件们.push({名:'xl/workbook.xml',内容:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>`<sheet name="${xml转义(s.名)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'});
+  文件们.push({名:'xl/_rels/workbook.xml.rels',内容:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'});
+  sheets.forEach((s,i)=>文件们.push({名:`xl/worksheets/sheet${i+1}.xml`,内容:表xml(s.表头,s.行,s.公式列)}));
+  下载(zip包(文件们),'PFMS导出_'+new Date().toISOString().slice(0,10)+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* ---------- 启动 ---------- */
+window.onload=()=>{
+  const r=读取();
+  if(r.状态==='损坏'){渲染损坏页(r.原文, r.原因);return;}
+  数据 = (r.状态==='正常') ? r.数据 : null;
+  if(!数据){
+    if(r.状态==='不可读'){
+      问卷步=0;问卷数据=空数据();渲染问卷();
+      setTimeout(()=>alert('浏览器存储不可用（可能开了无痕模式，或禁止了本页保存数据）。这次录入的数据可能无法保存。'),300);
+    } else {问卷步=0;问卷数据=空数据();渲染问卷();}
+  } else {
+    if(!Array.isArray(数据.长期账单))数据.长期账单=[];
+    整理账户编号();补全快照();
+    document.getElementById('setup').classList.add('hide');
+    document.getElementById('main').classList.remove('hide');
+    初始化主界面();
+  }
+};
+</script>
+
+<script>
+(function(){
+  var cv=document.getElementById('matrixRain');
+  if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext('2d',{alpha:true});
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FS=15, cols=0, drops=[], w=0, h=0, raf=null, last=0;
+  var GLYPH=['0','1','0','1','0','1','0','1','\u20BF'];
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,1.5);
+    w=window.innerWidth; h=window.innerHeight;
+    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+    cv.style.width=w+'px'; cv.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    cols=Math.ceil(w/FS);
+    drops=[];
+    for(var i=0;i<cols;i++)drops[i]=Math.random()*-h;
+  }
+  function frame(ts){
+    if(ts-last<55){raf=requestAnimationFrame(frame);return;}
+    last=ts;
+    ctx.fillStyle='rgba(5,11,8,0.105)';
+    ctx.fillRect(0,0,w,h);
+    ctx.font=FS+'px "JetBrains Mono","Cascadia Code",Consolas,monospace';
+    for(var i=0;i<cols;i++){
+      var ch=GLYPH[(Math.random()*GLYPH.length)|0];
+      var x=i*FS, y=drops[i];
+      var hot=Math.random()>0.945;
+      ctx.fillStyle=hot?'rgba(0,255,136,.85)':'rgba(0,204,102,.34)';
+      ctx.fillText(ch,x,y);
+      drops[i]+= hot?1.15:0.62;
+      if(y>h+40&&Math.random()>0.972)drops[i]=Math.random()*-120;
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function drawStatic(){
+    ctx.clearRect(0,0,w,h);
+    ctx.font=FS+'px "JetBrains Mono","Cascadia Code",Consolas,monospace';
+    for(var i=0;i<cols;i++){
+      for(var y=FS;y<h;y+=FS*3){
+        ctx.fillStyle='rgba(0,204,102,'+(0.05+Math.random()*0.10).toFixed(3)+')';
+        ctx.fillText(Math.random()>0.5?'1':'0',i*FS,y);
+      }
+    }
+  }
+  function start(){if(!raf)raf=requestAnimationFrame(frame);}
+  function stop(){if(raf){cancelAnimationFrame(raf);raf=null;}}
+  resize();
+  window.addEventListener('resize',function(){
+    resize();
+    if(reduce){drawStatic();}else{ctx.fillStyle='rgba(5,11,8,1)';ctx.fillRect(0,0,w,h);}
+  },{passive:true});
+  if(reduce){drawStatic();}
+  else{
+    ctx.fillStyle='rgba(5,11,8,1)';ctx.fillRect(0,0,w,h);
+    start();
+    document.addEventListener('visibilitychange',function(){document.hidden?stop():start();});
+  }
+})();
+</script>
+</body>
+</html>

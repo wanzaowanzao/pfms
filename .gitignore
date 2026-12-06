@@ -1,0 +1,15 @@
+# 工作区与工具目录（含本地记忆、不随项目发布）
+.workbuddy/
+.codebuddy/
+
+# Office / 系统临时文件
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地导出的表格与备份
+*.xlsx
+*.csv
+PFMS备份_*.json
+PFMS导出_*.xlsx
